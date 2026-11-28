@@ -147,5 +147,6 @@ describe("Phase 6 User Dashboard", () => {
     expect(screen.getByText("Search statistics")).toBeTruthy();
     expect(screen.getByText("Usage chart")).toBeTruthy();
     expect(screen.getByText("Recent activity")).toBeTruthy();
+    expect(screen.getByText("How to Search Images in 3 Easy Steps")).toBeTruthy();
   });
 });

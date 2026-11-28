@@ -13,6 +13,7 @@ import {
   CardTitle,
   StatusBadge,
 } from "@app/ui";
+import { SearchQuickGuide } from "@/components/dashboard/search-quick-guide";
 import { UsageChart } from "@/components/dashboard/usage-chart";
 import { AppShell } from "@/components/layout/app-shell";
 import { useWorkspaceSession } from "@/hooks/use-workspace-session";
@@ -85,6 +86,13 @@ export default function DashboardPage() {
             </CardContent>
           </Card>
         ) : null}
+
+        <SearchQuickGuide
+          hasCollection={activeCollections.length > 0}
+          hasEnrolledImages={totalEnrolledImages > 0}
+          hasSearches={totalSearches > 0}
+          firstCollectionId={activeCollections[0]?.id}
+        />
 
         {/* Top KPI Row: Search statistics, Active collections, Monthly usage, Subscription status */}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

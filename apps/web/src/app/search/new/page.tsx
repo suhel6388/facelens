@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ImagePlus, ShieldAlert } from "lucide-react";
+import { CheckCircle2, ImagePlus, ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
 import type { CollectionDto, SearchDto } from "@app/types";
 import { ALLOWED_IMAGE_MIME_TYPES, MAX_UPLOAD_SIZE_BYTES } from "@app/validation";
@@ -50,6 +50,8 @@ export default function NewSearchPage() {
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
+
+  const selectedCollection = collections.find((c) => c.id === collectionId);
 
   const handleFileChange = (file: File | undefined) => {
     if (!file) return;
@@ -105,15 +107,39 @@ export default function NewSearchPage() {
       userName={me?.user.name}
     >
       <div className="mx-auto flex max-w-3xl flex-col gap-6">
+        {/* Simple 3-Step Visual Guide */}
+        <div className="grid gap-3 sm:grid-cols-3">
+          {[
+            { num: 1, label: "Choose collection", done: Boolean(collectionId) },
+            { num: 2, label: "Drop query image", done: Boolean(selectedFile) },
+            { num: 3, label: "Confirm & search", done: purposeConfirmed },
+          ].map((step) => (
+            <div
+              key={step.num}
+              className="flex items-center gap-2.5 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-xs"
+            >
+              {step.done ? (
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+              ) : (
+                <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-elevated font-semibold text-white">
+                  {step.num}
+                </span>
+              )}
+              <span className={step.done ? "font-medium text-white" : "text-muted"}>
+                {step.label}
+              </span>
+            </div>
+          ))}
+        </div>
+
         <Card className="border-secondary/30 bg-secondary/5">
           <CardContent className="flex items-start gap-3">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-secondary" aria-hidden="true" />
             <div className="text-sm text-muted">
               <p className="font-medium text-white">Authorized Private Collection Search Only</p>
               <p className="mt-1">
-                FaceLens never searches public websites or social platforms. Comparisons run only
-                against your selected private collection and return visual similarity estimates, not
-                identity determinations.
+                FaceLens compares your query image only against your own private collection and
+                returns ranked similarity estimates.
               </p>
             </div>
           </CardContent>
@@ -123,24 +149,21 @@ export default function NewSearchPage() {
           <CardHeader>
             <CardTitle>Run a Visual Similarity Comparison</CardTitle>
             <CardDescription>
-              Select an authorized collection, choose a query image, and confirm permitted purpose.
+              Follow the 3 steps below to queue your image search and view ranked results.
             </CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={handleSubmit} className="flex flex-col gap-5">
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="collection-select" className="text-sm font-medium text-white">
-                  Target Collection
+                  Step 1: Target Collection
                 </label>
                 {collections.length === 0 ? (
-                  <div className="flex items-center justify-between rounded-lg border border-border bg-surface px-3.5 py-2.5 text-sm text-muted">
-                    <span>No active collections available.</span>
-                    <Link
-                      href="/collections"
-                      className="font-medium text-secondary hover:underline"
-                    >
-                      Create one first
-                    </Link>
+                  <div className="flex items-center justify-between rounded-lg border border-dashed border-border bg-surface px-4 py-3 text-sm text-muted">
+                    <span>You need at least one private collection before searching.</span>
+                    <Button size="sm" asChild>
+                      <Link href="/collections">Create collection</Link>
+                    </Button>
                   </div>
                 ) : (
                   <select
@@ -156,14 +179,30 @@ export default function NewSearchPage() {
                     ))}
                   </select>
                 )}
+                {selectedCollection && selectedCollection.imageCount === 0 ? (
+                  <div className="mt-1 flex items-center justify-between rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs text-white">
+                    <span>This collection has 0 reference images enrolled yet.</span>
+                    <Link
+                      href={`/collections/${selectedCollection.id}`}
+                      className="font-semibold text-primary hover:underline"
+                    >
+                      Upload reference images &rarr;
+                    </Link>
+                  </div>
+                ) : null}
               </div>
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="query-image-input" className="text-sm font-medium text-white">
-                  Query Image (JPEG, PNG, WebP &middot; max 10 MB)
+                  Step 2: Query Image (JPEG, PNG, WebP &middot; max 10 MB)
                 </label>
                 <label
                   htmlFor="query-image-input"
+                  onDragOver={(e) => e.preventDefault()}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    handleFileChange(e.dataTransfer.files?.[0]);
+                  }}
                   className="flex cursor-pointer flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-surface/60 px-6 py-8 text-center transition-colors hover:border-secondary/60"
                 >
                   {previewUrl ? (
@@ -177,7 +216,7 @@ export default function NewSearchPage() {
                   )}
                   <div className="text-sm">
                     <span className="font-medium text-white">
-                      {selectedFile ? selectedFile.name : "Click to select an image"}
+                      {selectedFile ? selectedFile.name : "Drag & drop or click to select an image"}
                     </span>
                     <p className="mt-1 text-xs text-muted">
                       Images are retained according to your workspace retention policy.
@@ -193,18 +232,21 @@ export default function NewSearchPage() {
                 </label>
               </div>
 
-              <label className="flex items-start gap-3 rounded-lg border border-border bg-surface p-3.5 text-sm">
-                <input
-                  type="checkbox"
-                  checked={purposeConfirmed}
-                  onChange={(e) => setPurposeConfirmed(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
-                />
-                <span className="text-muted">
-                  I confirm this comparison is authorized under my workspace&apos;s documented
-                  purpose and that the query image does not depict minors.
-                </span>
-              </label>
+              <div className="flex flex-col gap-1.5">
+                <span className="text-sm font-medium text-white">Step 3: Confirm &amp; Run</span>
+                <label className="flex items-start gap-3 rounded-lg border border-border bg-surface p-3.5 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={purposeConfirmed}
+                    onChange={(e) => setPurposeConfirmed(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
+                  />
+                  <span className="text-muted">
+                    I confirm this comparison is authorized under my workspace&apos;s documented
+                    purpose and that the query image does not depict minors.
+                  </span>
+                </label>
+              </div>
 
               <div className="flex items-center justify-end gap-3">
                 <Button type="submit" loading={submitting} disabled={collections.length === 0}>

@@ -51,9 +51,10 @@
 ├── docs/
 │   └── DEPLOYMENT.md               # Production deployment & operations guide
 ├── .github/workflows/ci.yml        # GitHub Actions CI pipeline
-├── docker-compose.yml              # Local PostgreSQL & Redis
-├── docker-compose.apps.yml         # Full-stack Docker setup (DB, Redis, AI, API, Web)
+├── docker-compose.yml              # Canonical local stack: DB, Redis, AI, API, Web, migrations
+├── docker-compose.apps.yml         # Backwards-compatible alias for docker-compose.yml
 ├── docker-compose.prod.yml         # Production stack with Nginx & automated backups
+├── .dockerignore                   # Keeps Docker build contexts small and secret-free
 ├── .env.example                    # Local environment template
 └── .env.production.example         # Production environment template
 ```
@@ -73,15 +74,33 @@
 
 ### Option 1: Run Everything with Docker (Recommended)
 
-Build all dependencies, run Prisma migrations automatically, and start PostgreSQL, Redis, AI service, Express API, and Next.js Web:
+The root `docker-compose.yml` contains the complete stack: PostgreSQL, Redis, the Python AI service, the Express API, the Next.js web app, and a one-shot Prisma migration container. Every application service has a prebuilt, locally tagged image (`facelens-api:local`, `facelens-web:local`, `facelens-ai-service:local`).
+
+**First-time setup** — build the images once:
 
 ```powershell
-docker compose -f docker-compose.apps.yml up --build
+docker compose build
+docker compose up -d
+```
+
+**Every subsequent startup** — no rebuild, no `--build`:
+
+```powershell
+docker compose up -d
+```
+
+**After code changes** — rebuild the images and restart (cached layers keep this fast):
+
+```powershell
+docker compose up -d --build
 ```
 
 - **Web App:** `http://localhost:3000`
 - **Express API & Swagger Docs:** `http://localhost:4000` (`/api/docs`)
 - **AI Service Health:** `http://localhost:8000/health`
+- **PostgreSQL:** `localhost:5432` · **Redis:** `localhost:6379`
+
+Persistent data lives in the `postgres_data`, `redis_data`, and `private_storage` Docker volumes. All long-running services use `restart: unless-stopped`, so they come back automatically when Docker starts. The defaults work for `localhost`; if you change the web or API port, also set `WEB_ORIGIN` and `NEXT_PUBLIC_API_URL` and rebuild the web image. Database credentials can be overridden with `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `POSTGRES_DB` in the root `.env`.
 
 ---
 
@@ -100,7 +119,8 @@ Copy-Item .env.example .env
 
 ```powershell
 pnpm install
-docker compose up -d
+# Start only the infrastructure services for local app development.
+docker compose up -d postgres redis
 pnpm --filter @app/database db:generate
 pnpm --filter @app/database exec prisma migrate deploy
 ```

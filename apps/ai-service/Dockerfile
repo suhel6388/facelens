@@ -8,7 +8,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && rm -rf /var/lib/apt/lists/*
 
 COPY apps/ai-service/requirements.txt ./requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+# Slow or flaky registries should not fail the image build outright.
+# The cache mount keeps downloaded wheels between build attempts; it is not
+# committed to the final image.
+ENV PIP_DEFAULT_TIMEOUT=120 \
+    PIP_RETRIES=10
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip install -r requirements.txt
 
 COPY apps/ai-service/app ./app
 

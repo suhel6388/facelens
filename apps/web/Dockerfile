@@ -10,7 +10,8 @@ COPY packages/typescript-config/package.json packages/typescript-config/
 COPY packages/eslint-config/package.json packages/eslint-config/
 COPY apps/web/package.json apps/web/
 
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
 COPY packages packages
 COPY apps/web apps/web
@@ -35,7 +36,9 @@ COPY --from=base /app/packages ./packages
 COPY --from=base /app/apps/web/node_modules ./apps/web/node_modules
 COPY --from=base /app/apps/web/.next ./apps/web/.next
 COPY --from=base /app/apps/web/package.json ./apps/web/package.json
+COPY --from=base /app/apps/web/next.config.ts ./apps/web/next.config.ts
 
 USER node
 EXPOSE 3000
-CMD ["pnpm", "--filter", "@app/web", "start"]
+# Run the Next.js CLI directly so startup never needs pnpm or network access.
+CMD ["node", "apps/web/node_modules/next/dist/bin/next", "start", "apps/web"]

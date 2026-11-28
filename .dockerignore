@@ -1,0 +1,47 @@
+# Keep the build context small and never ship local secrets or artifacts.
+
+# Version control
+.git
+.gitignore
+
+# Dependencies
+node_modules
+**/node_modules
+.pnpm-store
+
+# Build outputs
+**/.next
+**/dist
+**/build
+**/out
+.turbo
+coverage
+*.tsbuildinfo
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Python caches and virtual environments
+**/__pycache__
+**/*.py[cod]
+**/.venv
+**/venv
+**/.pytest_cache
+
+# Local runtime data and logs
+.private-storage
+*.log
+.DS_Store
+Thumbs.db
+
+# Files that are not needed inside application images
+.github
+docs
+deploy
+*.md
+docker-compose*.yml
+Dockerfile
+.dockerignore

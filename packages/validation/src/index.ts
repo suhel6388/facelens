@@ -162,6 +162,21 @@ export const adminAuditLogsQuerySchema = paginationSchema.extend({
   action: z.string().trim().max(100).optional(),
 });
 
+export const aiImageAnalyzeSchema = z.object({
+  prompt: z
+    .string()
+    .trim()
+    .min(3, "Please describe what information you want from this image.")
+    .max(1000),
+  mimeType: z.enum(ALLOWED_IMAGE_MIME_TYPES),
+  imageBase64: z.string().min(16, "Valid base64 image data is required.").max(14_000_000),
+  purposeConfirmed: z.literal(true, {
+    errorMap: () => ({
+      message: "You must confirm authorized use before analyzing this image.",
+    }),
+  }),
+});
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
@@ -182,3 +197,4 @@ export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
 export type CreatePaymentCheckoutInput = z.infer<typeof createPaymentCheckoutSchema>;
 export type VerifyRazorpayPaymentInput = z.infer<typeof verifyRazorpayPaymentSchema>;
 export type AdminAuditLogsQuery = z.infer<typeof adminAuditLogsQuerySchema>;
+export type AiImageAnalyzeInput = z.infer<typeof aiImageAnalyzeSchema>;

@@ -37,6 +37,8 @@ export const env = {
   webOrigin: process.env.WEB_ORIGIN ?? "http://localhost:3000",
   redisUrl: process.env.REDIS_URL ?? "",
   aiServiceUrl: process.env.AI_SERVICE_URL ?? "http://localhost:8000",
+  geminiApiKey: process.env.GEMINI_API_KEY ?? "",
+  geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
   razorpayKeySecret: readSecret("RAZORPAY_KEY_SECRET", "dev-razorpay-key-secret"),
   razorpayWebhookSecret: readSecret("RAZORPAY_WEBHOOK_SECRET", "dev-razorpay-webhook-secret"),
   accessTokenSecret: readSecret("ACCESS_TOKEN_SECRET", "dev-access-secret-change-in-production"),

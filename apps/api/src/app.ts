@@ -15,6 +15,12 @@ import { AdminController } from "./modules/admin/admin.controller.js";
 import { PrismaAdminRepository, type AdminRepository } from "./modules/admin/admin.repository.js";
 import { createAdminRouter } from "./modules/admin/admin.routes.js";
 import { AdminService } from "./modules/admin/admin.service.js";
+import { AiAnalysisController } from "./modules/ai-analysis/ai-analysis.controller.js";
+import { createAiAnalysisRouter } from "./modules/ai-analysis/ai-analysis.routes.js";
+import {
+  AiAnalysisService,
+  type GeminiClientFn,
+} from "./modules/ai-analysis/ai-analysis.service.js";
 import { AuthController } from "./modules/auth/auth.controller.js";
 import { PrismaAuthRepository, type AuthRepository } from "./modules/auth/auth.repository.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
@@ -83,6 +89,7 @@ export interface CreateAppOptions {
   searchesRepository?: SearchesRepository;
   searchQueue?: SearchQueueAdapter;
   aiClient?: AiServiceClient;
+  geminiClient?: GeminiClientFn;
   billingRepository?: BillingRepository;
   adminRepository?: AdminRepository;
 }
@@ -103,7 +110,14 @@ export function createApp(options: CreateAppOptions = {}): Express {
       credentials: true,
     }),
   );
-  app.use(express.json({ limit: "1mb" }));
+  const defaultJsonParser = express.json({ limit: "1mb" });
+  app.use((req, res, next) => {
+    if (req.path.startsWith("/api/v1/ai/")) {
+      next();
+      return;
+    }
+    defaultJsonParser(req, res, next);
+  });
   app.use(cookieParser());
   app.use(requestIdMiddleware);
   app.use(requestLoggerMiddleware);
@@ -229,6 +243,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const adminRepo = options.adminRepository ?? new PrismaAdminRepository();
   const adminController = new AdminController(new AdminService(adminRepo, storageAdapter));
   app.use("/api/v1/admin", createAdminRouter(adminController));
+
+  // 10. Gemini AI Visual Analysis
+  const aiAnalysisController = new AiAnalysisController(
+    new AiAnalysisService(options.geminiClient),
+  );
+  app.use("/api/v1/ai", createAiAnalysisRouter(aiAnalysisController));
 
   app.use(errorHandler);
 

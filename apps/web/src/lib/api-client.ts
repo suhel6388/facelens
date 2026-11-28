@@ -23,6 +23,7 @@ import type {
 } from "@app/types";
 import type {
   AddWorkspaceMemberInput,
+  AiImageAnalyzeInput,
   CreateCollectionInput,
   CreatePaymentCheckoutInput,
   CreateSearchInput,
@@ -506,5 +507,20 @@ export const adminApi = {
   },
   getSystemHealth(): Promise<AdminSystemHealthDto> {
     return apiFetch<AdminSystemHealthDto>("/admin/system-health");
+  },
+};
+
+export interface GeminiAnalysisResult {
+  answer: string;
+  model: string;
+  disclaimer: string;
+}
+
+export const aiApi = {
+  analyzeImage(input: AiImageAnalyzeInput): Promise<GeminiAnalysisResult> {
+    return apiFetch<GeminiAnalysisResult>("/ai/analyze-image", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
   },
 };

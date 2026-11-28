@@ -4,7 +4,7 @@ import path from "node:path";
 const isTest = process.env.NODE_ENV === "test";
 
 // Load .env from apps/api/.env or monorepo root ../../.env when running outside tests
-if (!isTest && !process.env.DATABASE_URL) {
+if (!isTest && (!process.env.DATABASE_URL || !process.env.GEMINI_API_KEY)) {
   const candidates = [
     path.resolve(process.cwd(), ".env"),
     path.resolve(process.cwd(), "../../.env"),

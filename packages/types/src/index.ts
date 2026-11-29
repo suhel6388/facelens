@@ -1,7 +1,7 @@
 export const BRAND_NAME = "FaceLens" as const;
 export const BRAND_TAGLINE = "Authorized Private Collection Similarity Search" as const;
 
-export type UserRole = "USER" | "ADMIN";
+export type UserRole = "USER" | "ADMIN" | "SUPER_ADMIN";
 export type WorkspaceRole = "OWNER" | "MEMBER" | "VIEWER";
 
 export type CollectionStatus = "ACTIVE" | "ARCHIVED" | "DELETED";
@@ -218,6 +218,83 @@ export interface AdminOverviewDto {
   totalWorkspaces: number;
   totalCollections: number;
   totalSearches: number;
+}
+
+export interface SuperAdminOverviewDto {
+  totalUsers: number;
+  verifiedUsers: number;
+  activeSessionsCount: number;
+  totalWorkspaces: number;
+  totalVisits: number;
+  uniqueVisitors: number;
+  visitsLast24h: number;
+  visitsLast7d: number;
+  upgradedUsersCount: number;
+  totalSubscriptionUpgrades: number;
+  subscriptionsByPlan: Record<string, number>;
+  subscriptionsByStatus: Record<string, number>;
+  totalRevenueCents: number;
+}
+
+export interface SuperAdminUserSummaryDto {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+  workspaceCount: number;
+  activePlanCode: string | null;
+  subscriptionStatus: SubscriptionStatus | null;
+  visitCount: number;
+  lastVisitedAt: string | null;
+}
+
+export interface SuperAdminSubscriptionDto {
+  id: string;
+  workspaceId: string;
+  workspaceName: string;
+  ownerEmail: string | null;
+  ownerName: string | null;
+  planCode: string;
+  status: SubscriptionStatus;
+  monthlySearchLimit: number;
+  currentPeriodStart: string;
+  currentPeriodEnd: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SuperAdminUserVisitDto {
+  id: string;
+  userId: string | null;
+  userEmail: string | null;
+  userName: string | null;
+  path: string;
+  method: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  referrer: string | null;
+  visitedAt: string;
+}
+
+export interface SuperAdminUpgradeEventDto {
+  id: string;
+  workspaceId: string | null;
+  workspaceName: string | null;
+  actorId: string | null;
+  actorEmail: string | null;
+  fromPlanCode: string | null;
+  toPlanCode: string;
+  upgradedAt: string;
+}
+
+export interface SuperAdminUpgradeStatsDto {
+  upgradedUsersCount: number;
+  upgradedWorkspacesCount: number;
+  totalUpgradesCount: number;
+  upgradesByPlan: Record<string, number>;
+  recentUpgrades: SuperAdminUpgradeEventDto[];
 }
 
 export interface InvoiceDto {

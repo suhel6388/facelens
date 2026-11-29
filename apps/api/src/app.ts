@@ -15,6 +15,16 @@ import { AdminController } from "./modules/admin/admin.controller.js";
 import { PrismaAdminRepository, type AdminRepository } from "./modules/admin/admin.repository.js";
 import { createAdminRouter } from "./modules/admin/admin.routes.js";
 import { AdminService } from "./modules/admin/admin.service.js";
+import { SuperAdminController } from "./modules/super-admin/super-admin.controller.js";
+import {
+  PrismaSuperAdminRepository,
+  type SuperAdminRepository,
+} from "./modules/super-admin/super-admin.repository.js";
+import {
+  createSuperAdminRouter,
+  createVisitTrackingRouter,
+} from "./modules/super-admin/super-admin.routes.js";
+import { SuperAdminService } from "./modules/super-admin/super-admin.service.js";
 import { AiAnalysisController } from "./modules/ai-analysis/ai-analysis.controller.js";
 import { createAiAnalysisRouter } from "./modules/ai-analysis/ai-analysis.routes.js";
 import {
@@ -92,6 +102,7 @@ export interface CreateAppOptions {
   geminiClient?: GeminiClientFn;
   billingRepository?: BillingRepository;
   adminRepository?: AdminRepository;
+  superAdminRepository?: SuperAdminRepository;
 }
 
 /**
@@ -243,6 +254,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const adminRepo = options.adminRepository ?? new PrismaAdminRepository();
   const adminController = new AdminController(new AdminService(adminRepo, storageAdapter));
   app.use("/api/v1/admin", createAdminRouter(adminController));
+
+  // 9b. Super Admin & Visit Tracking
+  const superAdminRepo = options.superAdminRepository ?? new PrismaSuperAdminRepository();
+  const superAdminController = new SuperAdminController(new SuperAdminService(superAdminRepo));
+  app.use("/api/v1/super-admin", createSuperAdminRouter(superAdminController));
+  app.use("/api/v1/visits", createVisitTrackingRouter(superAdminController));
 
   // 10. Gemini AI Visual Analysis
   const aiAnalysisController = new AiAnalysisController(

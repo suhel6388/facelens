@@ -31,8 +31,15 @@ function loadGeminiEnv(): void {
 
 loadGeminiEnv();
 
-export const GEMINI_API_KEY = process.env.GEMINI_API_KEY ?? "";
-export const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
+export const GEMINI_API_KEY = (process.env.GEMINI_API_KEY ?? "").trim().replace(/^["']|["']$/g, "");
+export const GEMINI_MODEL =
+  (process.env.GEMINI_MODEL ?? "gemini-2.5-flash").trim().replace(/^["']|["']$/g, "") ||
+  "gemini-2.5-flash";
+
+export function normalizeBase64Image(raw: string): string {
+  const withoutPrefix = raw.replace(/^data:[^;]+;base64,/i, "");
+  return withoutPrefix.replace(/\s+/g, "");
+}
 
 export type GeminiClientFn = (params: {
   prompt: string;
@@ -48,7 +55,11 @@ export async function defaultGeminiClient(params: {
   mimeType: string;
   imageBase64: string;
 }): Promise<{ answer: string; model: string }> {
-  if (!GEMINI_API_KEY) {
+  loadGeminiEnv();
+  const apiKey = (process.env.GEMINI_API_KEY ?? GEMINI_API_KEY)
+    .trim()
+    .replace(/^["']|["']$/g, "");
+  if (!apiKey) {
     throw new AppError(
       503,
       "GEMINI_NOT_CONFIGURED",
@@ -56,8 +67,15 @@ export async function defaultGeminiClient(params: {
     );
   }
 
-  const model = GEMINI_MODEL;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+  const cleanBase64 = normalizeBase64Image(params.imageBase64);
+  if (!cleanBase64 || !/^[A-Za-z0-9+/=]+$/.test(cleanBase64)) {
+    throw new AppError(400, "INVALID_IMAGE_DATA", "Image base64 payload is invalid.");
+  }
+
+  const model =
+    (process.env.GEMINI_MODEL ?? GEMINI_MODEL).trim().replace(/^["']|["']$/g, "") ||
+    "gemini-2.5-flash";
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
 
   const res = await fetch(endpoint, {
     method: "POST",
@@ -74,7 +92,7 @@ export async function defaultGeminiClient(params: {
             {
               inlineData: {
                 mimeType: params.mimeType,
-                data: params.imageBase64,
+                data: cleanBase64,
               },
             },
           ],
@@ -85,7 +103,22 @@ export async function defaultGeminiClient(params: {
   });
 
   if (!res.ok) {
-    throw new AppError(502, "GEMINI_API_ERROR", `Gemini API request failed (${res.status}).`);
+    let detail = "";
+    try {
+      const errBody = (await res.json()) as { error?: { message?: string } };
+      if (typeof errBody?.error?.message === "string") {
+        detail = errBody.error.message.replaceAll(apiKey, "[REDACTED]");
+      }
+    } catch {
+      // Ignore non-JSON error body
+    }
+    throw new AppError(
+      502,
+      "GEMINI_API_ERROR",
+      detail
+        ? `Gemini API request failed (${res.status}): ${detail}`
+        : `Gemini API request failed (${res.status}).`,
+    );
   }
 
   const json = (await res.json()) as {
@@ -109,10 +142,15 @@ export class AiAnalysisService {
   constructor(private readonly client: GeminiClientFn = defaultGeminiClient) {}
 
   async analyzeImage(input: AiImageAnalyzeInput): Promise<GeminiAnalysisResult> {
+    const cleanBase64 = normalizeBase64Image(input.imageBase64);
+    if (!cleanBase64 || !/^[A-Za-z0-9+/=]+$/.test(cleanBase64)) {
+      throw new AppError(400, "INVALID_IMAGE_DATA", "Image base64 payload is invalid.");
+    }
+
     const result = await this.client({
       prompt: input.prompt,
       mimeType: input.mimeType,
-      imageBase64: input.imageBase64,
+      imageBase64: cleanBase64,
     });
 
     return {

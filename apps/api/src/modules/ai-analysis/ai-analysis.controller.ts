@@ -8,7 +8,8 @@ export class AiAnalysisController {
 
   analyzeImage = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     try {
-      const result = await this.service.analyzeImage(req.body as AiImageAnalyzeInput);
+      const body = (res.locals.validated?.body ?? req.body) as AiImageAnalyzeInput;
+      const result = await this.service.analyzeImage(body);
       sendSuccess(res, 200, result);
     } catch (err) {
       next(err);

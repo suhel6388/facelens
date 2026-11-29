@@ -14,10 +14,10 @@
   "scripts": {
     "build": "prisma generate && tsc",
     "db:generate": "prisma generate",
-    "db:migrate:dev": "prisma migrate dev",
-    "db:migrate:deploy": "prisma migrate deploy",
-    "db:migrate:status": "prisma migrate status",
-    "db:validate": "prisma validate",
+    "db:migrate:dev": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js migrate dev",
+    "db:migrate:deploy": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js migrate deploy",
+    "db:migrate:status": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js migrate status",
+    "db:validate": "node --env-file-if-exists=../../.env ./node_modules/prisma/build/index.js validate",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"

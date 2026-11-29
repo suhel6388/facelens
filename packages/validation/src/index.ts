@@ -162,6 +162,51 @@ export const adminAuditLogsQuerySchema = paginationSchema.extend({
   action: z.string().trim().max(100).optional(),
 });
 
+export const superAdminListUsersQuerySchema = paginationSchema.extend({
+  search: z.string().trim().max(120).optional(),
+  role: z.enum(["USER", "ADMIN", "SUPER_ADMIN"]).optional(),
+});
+
+export const superAdminUpdateUserRoleSchema = z.object({
+  role: z.enum(["USER", "ADMIN", "SUPER_ADMIN"]),
+});
+
+export const superAdminListSubscriptionsQuerySchema = paginationSchema.extend({
+  status: z.enum(["ACTIVE", "PAST_DUE", "CANCELLED", "TRIALING"]).optional(),
+  planCode: z.enum(["FREE", "STARTER", "PRO", "BUSINESS", "ENTERPRISE"]).optional(),
+  workspaceId: z.string().uuid().optional(),
+});
+
+export const superAdminUpdateSubscriptionSchema = z
+  .object({
+    planCode: z.enum(["FREE", "STARTER", "PRO", "BUSINESS", "ENTERPRISE"]).optional(),
+    status: z.enum(["ACTIVE", "PAST_DUE", "CANCELLED", "TRIALING"]).optional(),
+    monthlySearchLimit: z.coerce.number().int().min(0).max(1_000_000).optional(),
+    extendDays: z.coerce.number().int().min(1).max(3650).optional(),
+    currentPeriodEnd: z.string().datetime().optional(),
+  })
+  .refine(
+    (data) =>
+      data.planCode !== undefined ||
+      data.status !== undefined ||
+      data.monthlySearchLimit !== undefined ||
+      data.extendDays !== undefined ||
+      data.currentPeriodEnd !== undefined,
+    { message: "At least one subscription field must be provided." },
+  );
+
+export const superAdminListVisitsQuerySchema = paginationSchema.extend({
+  userId: z.string().uuid().optional(),
+  path: z.string().trim().max(255).optional(),
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
+
+export const recordVisitSchema = z.object({
+  path: z.string().trim().min(1).max(500),
+  referrer: z.string().trim().max(500).optional(),
+});
+
 export const aiImageAnalyzeSchema = z.object({
   prompt: z
     .string()
@@ -197,4 +242,10 @@ export type UpdateSubscriptionInput = z.infer<typeof updateSubscriptionSchema>;
 export type CreatePaymentCheckoutInput = z.infer<typeof createPaymentCheckoutSchema>;
 export type VerifyRazorpayPaymentInput = z.infer<typeof verifyRazorpayPaymentSchema>;
 export type AdminAuditLogsQuery = z.infer<typeof adminAuditLogsQuerySchema>;
+export type SuperAdminListUsersQuery = z.infer<typeof superAdminListUsersQuerySchema>;
+export type SuperAdminUpdateUserRoleInput = z.infer<typeof superAdminUpdateUserRoleSchema>;
+export type SuperAdminListSubscriptionsQuery = z.infer<typeof superAdminListSubscriptionsQuerySchema>;
+export type SuperAdminUpdateSubscriptionInput = z.infer<typeof superAdminUpdateSubscriptionSchema>;
+export type SuperAdminListVisitsQuery = z.infer<typeof superAdminListVisitsQuerySchema>;
+export type RecordVisitInput = z.infer<typeof recordVisitSchema>;
 export type AiImageAnalyzeInput = z.infer<typeof aiImageAnalyzeSchema>;

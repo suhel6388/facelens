@@ -23,6 +23,11 @@ export const openApiSpec = {
     { name: "Searches", description: "Visual similarity search jobs and results" },
     { name: "Billing", description: "Workspace subscriptions, usage, and payments" },
     { name: "Admin", description: "Platform administration and audit logs" },
+    {
+      name: "SuperAdmin",
+      description:
+        "Super Admin controls for user subscriptions, visit analytics, upgrade metrics, and role management",
+    },
   ],
   components: {
     securitySchemes: {
@@ -678,6 +683,91 @@ export const openApiSpec = {
         tags: ["Admin"],
         summary: "Query platform audit logs (Admin only)",
         responses: { "200": { description: "Paginated audit logs" } },
+      },
+    },
+    "/super-admin/overview": {
+      get: {
+        tags: ["SuperAdmin"],
+        summary: "Super Admin platform overview (users, visits, upgrades, revenue)",
+        responses: { "200": { description: "Super Admin overview metrics" } },
+      },
+    },
+    "/super-admin/analytics/upgrades": {
+      get: {
+        tags: ["SuperAdmin"],
+        summary: "Subscription upgrade counts, plan breakdown, and recent upgrade events",
+        responses: { "200": { description: "Upgrade analytics" } },
+      },
+    },
+    "/super-admin/users": {
+      get: {
+        tags: ["SuperAdmin"],
+        summary: "List users with subscription and visit summary",
+        responses: { "200": { description: "Paginated super-admin user summaries" } },
+      },
+    },
+    "/super-admin/users/{userId}/role": {
+      patch: {
+        tags: ["SuperAdmin"],
+        summary: "Update a user's platform role",
+        responses: { "200": { description: "Updated user role" } },
+      },
+    },
+    "/super-admin/users/{userId}/revoke-sessions": {
+      post: {
+        tags: ["SuperAdmin"],
+        summary: "Revoke all active sessions for a user",
+        responses: { "200": { description: "Revoked session count" } },
+      },
+    },
+    "/super-admin/subscriptions": {
+      get: {
+        tags: ["SuperAdmin"],
+        summary: "List all user/workspace subscriptions with filters",
+        responses: { "200": { description: "Paginated subscriptions" } },
+      },
+    },
+    "/super-admin/subscriptions/{subscriptionId}": {
+      patch: {
+        tags: ["SuperAdmin"],
+        summary: "Control/update a subscription (plan, status, limits, period end)",
+        responses: { "200": { description: "Updated subscription" } },
+      },
+    },
+    "/super-admin/subscriptions/{subscriptionId}/cancel": {
+      post: {
+        tags: ["SuperAdmin"],
+        summary: "Cancel a subscription",
+        responses: { "200": { description: "Cancelled subscription" } },
+      },
+    },
+    "/super-admin/workspaces/{workspaceId}/subscription": {
+      put: {
+        tags: ["SuperAdmin"],
+        summary: "Create or update a workspace's subscription directly",
+        responses: { "200": { description: "Upserted subscription" } },
+      },
+    },
+    "/super-admin/visits": {
+      get: {
+        tags: ["SuperAdmin"],
+        summary: "List user visits with filtering by user, path, and date range",
+        responses: { "200": { description: "Paginated user visits" } },
+      },
+    },
+    "/super-admin/audit-logs": {
+      get: {
+        tags: ["SuperAdmin"],
+        summary: "Query platform-wide audit logs",
+        responses: { "200": { description: "Paginated audit logs" } },
+      },
+    },
+    "/visits": {
+      post: {
+        tags: ["SuperAdmin"],
+        summary: "Record a user or anonymous page visit",
+        security: [],
+        responses: { "201": { description: "Recorded visit" } },
       },
     },
   },

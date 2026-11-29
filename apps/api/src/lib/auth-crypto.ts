@@ -40,10 +40,16 @@ export function verifyAccessToken(token: string): AccessTokenPayload {
   if (typeof decoded === "string" || !decoded || typeof decoded.sub !== "string") {
     throw new Error("Invalid access token payload");
   }
+  const role: UserRole =
+    decoded.role === "SUPER_ADMIN"
+      ? "SUPER_ADMIN"
+      : decoded.role === "ADMIN"
+        ? "ADMIN"
+        : "USER";
   return {
     sub: decoded.sub,
     sid: typeof decoded.sid === "string" ? decoded.sid : "",
-    role: decoded.role === "ADMIN" ? "ADMIN" : "USER",
+    role,
     emailVerified: Boolean(decoded.emailVerified),
   };
 }

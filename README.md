@@ -170,6 +170,8 @@ pnpm security:audit
 ```
 
 ---
+#migrate db
+ pnpm --filter @app/database db:migrate:dev -- --name init
 
 ## Production Deployment
 

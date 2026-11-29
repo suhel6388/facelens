@@ -1,5 +1,6 @@
 import type { AiImageAnalyzeInput } from "@app/validation";
-import { env } from "../../config/env.js";
+import fs from "node:fs";
+import path from "node:path";
 import { AppError } from "../../middleware/error-handler.js";
 
 export interface GeminiAnalysisResult {
@@ -7,6 +8,31 @@ export interface GeminiAnalysisResult {
   model: string;
   disclaimer: string;
 }
+
+function loadGeminiEnv(): void {
+  if (process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL) {
+    return;
+  }
+
+  const candidates = [
+    path.resolve(process.cwd(), ".env"),
+    path.resolve(process.cwd(), "../../.env"),
+  ];
+
+  for (const candidate of candidates) {
+    if (fs.existsSync(candidate) && typeof process.loadEnvFile === "function") {
+      process.loadEnvFile(candidate);
+      if (process.env.GEMINI_API_KEY && process.env.GEMINI_MODEL) {
+        return;
+      }
+    }
+  }
+}
+
+loadGeminiEnv();
+
+export const GEMINI_API_KEY = process.env.GEMINI_API_KEY ?? "";
+export const GEMINI_MODEL = process.env.GEMINI_MODEL ?? "gemini-2.5-flash";
 
 export type GeminiClientFn = (params: {
   prompt: string;
@@ -22,7 +48,7 @@ export async function defaultGeminiClient(params: {
   mimeType: string;
   imageBase64: string;
 }): Promise<{ answer: string; model: string }> {
-  if (!env.geminiApiKey) {
+  if (!GEMINI_API_KEY) {
     throw new AppError(
       503,
       "GEMINI_NOT_CONFIGURED",
@@ -30,8 +56,8 @@ export async function defaultGeminiClient(params: {
     );
   }
 
-  const model = env.geminiModel;
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(env.geminiApiKey)}`;
+  const model = GEMINI_MODEL;
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
 
   const res = await fetch(endpoint, {
     method: "POST",

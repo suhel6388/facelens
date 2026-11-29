@@ -53,7 +53,15 @@ export function RegisterForm() {
       toast.success("Account created", {
         description: "Please verify your email address from your inbox.",
       });
-      router.push("/dashboard");
+      router.replace("/dashboard");
+      router.refresh();
+      if (typeof window !== "undefined" && process.env.NODE_ENV !== "test") {
+        window.setTimeout(() => {
+          if (window.location.pathname === "/register") {
+            window.location.assign("/dashboard");
+          }
+        }, 150);
+      }
     } catch (err) {
       const msg =
         err instanceof ApiClientError ? err.message : "Unable to create account. Please try again.";

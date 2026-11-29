@@ -11,7 +11,14 @@ import { ApiClientError, authApi } from "@/lib/api-client";
 export function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next") || "/dashboard";
+  const rawNext = searchParams.get("next") ?? "";
+  const nextPath =
+    rawNext.startsWith("/") &&
+    !rawNext.startsWith("//") &&
+    !rawNext.startsWith("/login") &&
+    !rawNext.startsWith("/register")
+      ? rawNext
+      : "/dashboard";
 
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -39,7 +46,15 @@ export function LoginForm() {
     try {
       await authApi.login(parsed.data);
       toast.success("Signed in successfully");
-      router.push(nextPath.startsWith("/") ? nextPath : "/dashboard");
+      router.replace(nextPath);
+      router.refresh();
+      if (typeof window !== "undefined" && process.env.NODE_ENV !== "test") {
+        window.setTimeout(() => {
+          if (window.location.pathname === "/login") {
+            window.location.assign(nextPath);
+          }
+        }, 150);
+      }
     } catch (err) {
       const msg =
         err instanceof ApiClientError ? err.message : "Unable to sign in. Please try again.";

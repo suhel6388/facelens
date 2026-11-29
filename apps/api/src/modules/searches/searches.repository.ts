@@ -44,6 +44,10 @@ export interface SearchesRepository {
   ): Promise<void>;
   cancelSearch(workspaceId: string, searchId: string): Promise<SearchDto | null>;
   softDeleteSearch(workspaceId: string, searchId: string, actorId: string): Promise<boolean>;
+  listConsentedCollectionImages?(
+    workspaceId: string,
+    collectionId: string,
+  ): Promise<{ id: string; storageKey: string }[]>;
 }
 
 function toSearchDto(row: {
@@ -276,5 +280,20 @@ export class PrismaSearchesRepository implements SearchesRepository {
       });
     });
     return true;
+  }
+
+  async listConsentedCollectionImages(
+    workspaceId: string,
+    collectionId: string,
+  ): Promise<{ id: string; storageKey: string }[]> {
+    return prisma.collectionImage.findMany({
+      where: {
+        workspaceId,
+        collectionId,
+        consentStatus: "GRANTED",
+        deletedAt: null,
+      },
+      select: { id: true, storageKey: true },
+    });
   }
 }

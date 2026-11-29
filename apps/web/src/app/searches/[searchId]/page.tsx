@@ -19,6 +19,62 @@ import { AppShell } from "@/components/layout/app-shell";
 import { useWorkspaceSession } from "@/hooks/use-workspace-session";
 import { ApiClientError, searchesApi, type SearchWithResultsDto } from "@/lib/api-client";
 
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+
+function PrivateResultImage({
+  workspaceId,
+  imageId,
+}: {
+  workspaceId: string;
+  imageId: string;
+}) {
+  const [blobUrl, setBlobUrl] = React.useState<string | null>(null);
+  const [failed, setFailed] = React.useState(false);
+
+  React.useEffect(() => {
+    let active = true;
+    let createdUrl: string | null = null;
+    fetch(`${API_BASE_URL}/workspaces/${workspaceId}/uploads/images/${imageId}/content`, {
+      credentials: "include",
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error("Failed to load image");
+        return res.blob();
+      })
+      .then((blob) => {
+        if (!active) return;
+        createdUrl = URL.createObjectURL(blob);
+        setBlobUrl(createdUrl);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [workspaceId, imageId]);
+
+  if (failed) {
+    return (
+      <div className="flex h-44 w-full items-center justify-center rounded-lg border border-border bg-elevated text-xs text-muted">
+        Image preview unavailable
+      </div>
+    );
+  }
+  if (!blobUrl) {
+    return <div className="h-44 w-full animate-pulse rounded-lg bg-elevated" />;
+  }
+  return (
+    <img
+      src={blobUrl}
+      alt={`Matched collection image ${imageId.slice(0, 8)}`}
+      className="h-44 w-full rounded-lg border border-border object-cover"
+    />
+  );
+}
+
 const PROGRESS_STEPS = ["QUEUED", "VALIDATING", "PROCESSING", "COMPLETED"] as const;
 const RESULTS_PER_PAGE = 6;
 
@@ -220,11 +276,35 @@ export default function SearchResultDetailPage() {
               </CardHeader>
               <CardContent>
                 {pagedResults.length === 0 ? (
-                  <p className="py-6 text-center text-sm text-muted">
-                    {currentStatus === "COMPLETED"
-                      ? "No matching candidates found in this authorized collection."
-                      : "Results will appear here once processing completes."}
-                  </p>
+                  currentStatus === "COMPLETED" ? (
+                    <div
+                      role="alert"
+                      className="flex flex-col items-center gap-3 rounded-xl border border-danger/40 bg-danger/10 p-6 text-center"
+                    >
+                      <p className="text-base font-semibold text-[#FCA5A5]">
+                        This data was not found in the collection.
+                      </p>
+                      <p className="max-w-md text-xs text-muted">
+                        No matching image in the selected authorized collection met the visual
+                        similarity threshold for the uploaded suspect/query image.
+                      </p>
+                      <Button variant="secondary" size="sm" asChild>
+                        <Link href="/search/new">Try another image or collection</Link>
+                      </Button>
+                    </div>
+                  ) : currentStatus === "FAILED" ? (
+                    <div
+                      role="alert"
+                      className="rounded-xl border border-danger/40 bg-danger/10 p-5 text-center text-sm text-[#FCA5A5]"
+                    >
+                      Search processing failed. Please ensure the collection has enrolled images
+                      and the AI service is running, then try again.
+                    </div>
+                  ) : (
+                    <p className="py-6 text-center text-sm text-muted">
+                      Results will appear here once processing completes.
+                    </p>
+                  )
                 ) : (
                   <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {pagedResults.map((r) => {
@@ -235,6 +315,12 @@ export default function SearchResultDetailPage() {
                           className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-surface p-4"
                         >
                           <div className="flex flex-col gap-2">
+                            {workspace?.id ? (
+                              <PrivateResultImage
+                                workspaceId={workspace.id}
+                                imageId={r.collectionImageId}
+                              />
+                            ) : null}
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-medium text-muted">Rank #{r.rank}</span>
                               <StatusBadge

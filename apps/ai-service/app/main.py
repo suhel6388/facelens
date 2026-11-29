@@ -26,6 +26,7 @@ class SearchRequest(BaseModel):
     query_b64: str
     top_k: int = Field(default=10, ge=1, le=50)
     allow_synthetic_fallback: bool = False
+    min_similarity: float = Field(default=0.0, ge=0.0, le=1.0)
 
 
 class QualityResponse(BaseModel):
@@ -108,6 +109,7 @@ def search_collection(req: SearchRequest) -> SearchResponse:
         query_b64=req.query_b64,
         top_k=req.top_k,
         allow_synthetic_fallback=req.allow_synthetic_fallback,
+        min_similarity=req.min_similarity,
     )
     candidates = [
         SearchCandidate(

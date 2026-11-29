@@ -82,6 +82,8 @@ export const createSearchSchema = z.object({
       message: "You must confirm the permitted purpose and collection access.",
     }),
   }),
+  queryImageBase64: z.string().min(16).max(14_000_000).optional(),
+  queryMimeType: z.enum(ALLOWED_IMAGE_MIME_TYPES).optional(),
 });
 
 export const withdrawConsentSchema = z.object({

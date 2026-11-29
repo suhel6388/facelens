@@ -156,6 +156,7 @@ class PrivateCollectionIndexStore:
         query_b64: str,
         top_k: int = 10,
         allow_synthetic_fallback: bool = False,
+        min_similarity: float = 0.0,
     ) -> Tuple[QualityReport, List[Tuple[str, float]]]:
         img = self.decode_image(query_b64)
         query_vec, report = self.inspect_and_embed(
@@ -165,8 +166,9 @@ class PrivateCollectionIndexStore:
         scored: List[Tuple[str, float]] = []
         for entry in bucket.values():
             raw_sim = float(np.dot(query_vec, entry.embedding))
-            clamped = max(0.0, min(1.0, raw_sim))
-            scored.append((entry.image_id, round(clamped, 4)))
+            clamped = round(max(0.0, min(1.0, raw_sim)), 4)
+            if clamped >= min_similarity:
+                scored.append((entry.image_id, clamped))
         scored.sort(key=lambda item: item[1], reverse=True)
         return report, scored[:top_k]
 

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { CheckCircle2, ImagePlus, ShieldAlert, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import type { CollectionDto, SearchDto } from "@app/types";
@@ -41,6 +42,7 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 export default function NewSearchPage() {
+  const router = useRouter();
   const { me, workspace } = useWorkspaceSession();
   const [mode, setMode] = React.useState<"collection" | "gemini">("collection");
 
@@ -114,12 +116,16 @@ export default function NewSearchPage() {
 
     setSubmitting(true);
     try {
+      const queryImageBase64 = await fileToBase64(selectedFile);
       const search = await searchesApi.create(workspace.id, {
         collectionId,
         purposeConfirmed: true,
+        queryImageBase64,
+        queryMimeType: selectedFile.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number],
       });
       setCreatedSearch(search);
       toast.success("Similarity search queued");
+      router.push(`/searches/${search.id}`);
     } catch (err) {
       const message = err instanceof ApiClientError ? err.message : "Failed to queue search.";
       toast.error(message);

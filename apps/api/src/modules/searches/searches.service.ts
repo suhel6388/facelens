@@ -1,7 +1,9 @@
 import crypto from "node:crypto";
 import type { SearchDto } from "@app/types";
 import type { CreateSearchInput } from "@app/validation";
+import { inspectAndSanitizeImage } from "../../lib/image-security.js";
 import type { SearchQueueAdapter } from "../../lib/queue.js";
+import type { PrivateStorageAdapter } from "../../lib/storage.js";
 import { AppError } from "../../middleware/error-handler.js";
 import type { SearchesRepository, SearchWithResultsDto } from "./searches.repository.js";
 
@@ -9,6 +11,7 @@ export class SearchesService {
   constructor(
     private readonly repo: SearchesRepository,
     private readonly queue?: SearchQueueAdapter,
+    private readonly storage?: PrivateStorageAdapter,
   ) {}
 
   async list(
@@ -50,6 +53,21 @@ export class SearchesService {
 
     const retentionExpiresAt = new Date(Date.now() + info.retentionDays * 24 * 60 * 60 * 1000);
     const queryStorageKey = `workspaces/${workspaceId}/queries/${crypto.randomUUID()}.bin`;
+
+    if (input.queryImageBase64 && this.storage) {
+      const cleanB64 = input.queryImageBase64
+        .replace(/^data:[^;]+;base64,/i, "")
+        .replace(/\s+/g, "");
+      const rawBuffer = Buffer.from(cleanB64, "base64");
+      let inspected;
+      try {
+        inspected = inspectAndSanitizeImage(rawBuffer, input.queryMimeType ?? "image/jpeg");
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "INVALID_FILE_SIGNATURE";
+        throw new AppError(400, msg, "Suspect/query image failed validation.");
+      }
+      await this.storage.putObject(queryStorageKey, inspected.strippedBuffer);
+    }
 
     const created = await this.repo.createSearch({
       workspaceId,

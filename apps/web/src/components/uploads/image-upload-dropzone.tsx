@@ -14,6 +14,15 @@ export interface ImageUploadDropzoneProps {
   onUploaded: () => void | Promise<void>;
 }
 
+interface QueuedImageItem {
+  id: string;
+  file: File;
+  previewUrl: string;
+  dimensions: { width: number; height: number };
+  status: "ready" | "uploading" | "uploaded" | "failed";
+  error?: string;
+}
+
 async function computeSha256Hex(file: File): Promise<string> {
   const buf = await file.arrayBuffer();
   const digest = await crypto.subtle.digest("SHA-256", buf);
@@ -38,64 +47,86 @@ export function ImageUploadDropzone({
   onUploaded,
 }: ImageUploadDropzoneProps) {
   const [dragging, setDragging] = React.useState(false);
-  const [file, setFile] = React.useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = React.useState<string | null>(null);
-  const [dimensions, setDimensions] = React.useState<{ width: number; height: number } | null>(
-    null,
-  );
+  const [items, setItems] = React.useState<QueuedImageItem[]>([]);
   const [authorizationBasis, setAuthorizationBasis] = React.useState("");
   const [consentConfirmed, setConsentConfirmed] = React.useState(false);
   const [subjectAdultConfirmed, setSubjectAdultConfirmed] = React.useState(false);
   const [progress, setProgress] = React.useState<number | null>(null);
   const [submitting, setSubmitting] = React.useState(false);
 
+  const itemsRef = React.useRef<QueuedImageItem[]>([]);
+  itemsRef.current = items;
+
   React.useEffect(() => {
     return () => {
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      for (const item of itemsRef.current) {
+        URL.revokeObjectURL(item.previewUrl);
+      }
     };
-  }, [previewUrl]);
+  }, []);
 
   const clearSelection = () => {
-    if (previewUrl) URL.revokeObjectURL(previewUrl);
-    setFile(null);
-    setPreviewUrl(null);
-    setDimensions(null);
+    for (const item of items) {
+      URL.revokeObjectURL(item.previewUrl);
+    }
+    setItems([]);
     setProgress(null);
   };
 
-  const handleSelectedFile = async (candidate: File | undefined) => {
-    if (!candidate) return;
-    if (!(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(candidate.type)) {
-      toast.error("Unsupported file type. Only JPEG, PNG, and WebP images are allowed.");
-      return;
-    }
-    if (candidate.size > MAX_UPLOAD_SIZE_BYTES) {
-      toast.error("Image exceeds the 10 MB maximum file size.");
-      return;
+  const removeItem = (id: string) => {
+    setItems((prev) => {
+      const target = prev.find((i) => i.id === id);
+      if (target) URL.revokeObjectURL(target.previewUrl);
+      return prev.filter((i) => i.id !== id);
+    });
+  };
+
+  const handleSelectedFiles = async (fileList: FileList | File[] | null | undefined) => {
+    if (!fileList || fileList.length === 0) return;
+    const candidates = Array.from(fileList);
+    const accepted: QueuedImageItem[] = [];
+
+    for (const candidate of candidates) {
+      if (!(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(candidate.type)) {
+        toast.error(`${candidate.name}: Only JPEG, PNG, and WebP images are allowed.`);
+        continue;
+      }
+      if (candidate.size > MAX_UPLOAD_SIZE_BYTES) {
+        toast.error(`${candidate.name}: Exceeds the 10 MB maximum file size.`);
+        continue;
+      }
+
+      const objectUrl = URL.createObjectURL(candidate);
+      try {
+        const dims = await readImageDimensions(objectUrl);
+        if (dims.width < 64 || dims.height < 64 || dims.width > 10000 || dims.height > 10000) {
+          URL.revokeObjectURL(objectUrl);
+          toast.error(`${candidate.name}: Dimensions must be 64x64 to 10000x10000 pixels.`);
+          continue;
+        }
+        accepted.push({
+          id: `${candidate.name}-${candidate.size}-${Math.random().toString(36).slice(2)}`,
+          file: candidate,
+          previewUrl: objectUrl,
+          dimensions: dims,
+          status: "ready",
+        });
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        toast.error(`${candidate.name}: Could not be decoded as a valid image.`);
+      }
     }
 
-    const objectUrl = URL.createObjectURL(candidate);
-    try {
-      const dims = await readImageDimensions(objectUrl);
-      if (dims.width < 64 || dims.height < 64 || dims.width > 10000 || dims.height > 10000) {
-        URL.revokeObjectURL(objectUrl);
-        toast.error("Image dimensions must be between 64x64 and 10000x10000 pixels.");
-        return;
-      }
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
-      setFile(candidate);
-      setPreviewUrl(objectUrl);
-      setDimensions(dims);
-    } catch {
-      URL.revokeObjectURL(objectUrl);
-      toast.error("The selected file could not be decoded as a valid image.");
+    if (accepted.length > 0) {
+      setItems((prev) => [...prev, ...accepted]);
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || !dimensions) {
-      toast.error("Please select a valid image first.");
+    const pending = items.filter((i) => i.status === "ready" || i.status === "failed");
+    if (pending.length === 0) {
+      toast.error("Please select one or more valid images first.");
       return;
     }
     if (authorizationBasis.trim().length < 10) {
@@ -109,42 +140,72 @@ export function ImageUploadDropzone({
 
     setSubmitting(true);
     setProgress(5);
+    let successCount = 0;
+
     try {
-      const sha256 = await computeSha256Hex(file);
-      setProgress(15);
+      for (let idx = 0; idx < pending.length; idx++) {
+        const current = pending[idx]!;
+        setItems((prev) =>
+          prev.map((i) => (i.id === current.id ? { ...i, status: "uploading", error: undefined } : i)),
+        );
 
-      const ticket = await uploadsApi.createTicket(workspaceId, {
-        collectionId,
-        mimeType: file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number],
-        sizeBytes: file.size,
-        width: dimensions.width,
-        height: dimensions.height,
-        sha256,
-        authorizationBasis: authorizationBasis.trim(),
-        consentConfirmed: true,
-        subjectAdultConfirmed: true,
-      });
+        try {
+          const sha256 = await computeSha256Hex(current.file);
+          const ticket = await uploadsApi.createTicket(workspaceId, {
+            collectionId,
+            mimeType: current.file.type as (typeof ALLOWED_IMAGE_MIME_TYPES)[number],
+            sizeBytes: current.file.size,
+            width: current.dimensions.width,
+            height: current.dimensions.height,
+            sha256,
+            authorizationBasis: authorizationBasis.trim(),
+            consentConfirmed: true,
+            subjectAdultConfirmed: true,
+          });
 
-      setProgress(30);
-      const uploaded = await uploadsApi.uploadDirect(ticket.uploadUrl, file, (pct) => {
-        setProgress(30 + Math.round(pct * 0.7));
-      });
+          await uploadsApi.uploadDirect(ticket.uploadUrl, current.file, (pct) => {
+            const overall = Math.round(((idx + pct / 100) / pending.length) * 100);
+            setProgress(Math.max(5, Math.min(99, overall)));
+          });
 
-      toast.success(
-        uploaded.metadataStripped
-          ? "Image enrolled in private storage (EXIF metadata stripped)"
-          : "Image enrolled in private storage",
-      );
-      clearSelection();
-      setAuthorizationBasis("");
-      setConsentConfirmed(false);
-      setSubjectAdultConfirmed(false);
-      await onUploaded();
-    } catch (err) {
-      toast.error(err instanceof ApiClientError ? err.message : "Failed to enroll image.");
-      setProgress(null);
+          successCount += 1;
+          setItems((prev) =>
+            prev.map((i) => (i.id === current.id ? { ...i, status: "uploaded" } : i)),
+          );
+        } catch (err) {
+          const msg = err instanceof ApiClientError ? err.message : "Upload failed.";
+          setItems((prev) =>
+            prev.map((i) => (i.id === current.id ? { ...i, status: "failed", error: msg } : i)),
+          );
+        }
+      }
+
+      setProgress(100);
+      if (successCount === pending.length) {
+        toast.success(
+          successCount === 1
+            ? "Image enrolled in private storage (EXIF metadata stripped)"
+            : `Bulk upload complete: ${successCount} images enrolled in private storage`,
+        );
+        clearSelection();
+        setAuthorizationBasis("");
+        setConsentConfirmed(false);
+        setSubjectAdultConfirmed(false);
+      } else if (successCount > 0) {
+        toast.warning(
+          `Uploaded ${successCount} of ${pending.length} images. Failed items remain queued.`,
+        );
+        setItems((prev) => prev.filter((i) => i.status !== "uploaded"));
+      } else {
+        toast.error("Failed to enroll selected images.");
+      }
+
+      if (successCount > 0) {
+        await onUploaded();
+      }
     } finally {
       setSubmitting(false);
+      setProgress(null);
     }
   };
 
@@ -159,7 +220,7 @@ export function ImageUploadDropzone({
         onDrop={(e) => {
           e.preventDefault();
           setDragging(false);
-          if (!disabled) void handleSelectedFile(e.dataTransfer.files?.[0]);
+          if (!disabled) void handleSelectedFiles(e.dataTransfer.files);
         }}
         className={cn(
           "relative flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed p-6 text-center transition-colors",
@@ -167,54 +228,89 @@ export function ImageUploadDropzone({
           disabled && "pointer-events-none opacity-50",
         )}
       >
-        {previewUrl && file && dimensions ? (
-          <div className="flex w-full flex-col items-center gap-3">
-            <div className="relative">
-              <img
-                src={previewUrl}
-                alt="Enrollment preview"
-                className="max-h-48 rounded-lg border border-border object-contain"
-              />
-              <button
-                type="button"
-                onClick={clearSelection}
-                aria-label="Remove selected image"
-                className="absolute -right-2 -top-2 rounded-full border border-border bg-card p-1 text-muted hover:text-white"
-              >
-                <X className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
+        <label
+          htmlFor="collection-upload-input"
+          className="flex cursor-pointer flex-col items-center gap-2"
+        >
+          <ImagePlus className="h-8 w-8 text-muted" aria-hidden="true" />
+          <span className="text-sm font-medium text-white">
+            Drag &amp; drop one or multiple images, or click to browse
+          </span>
+          <span className="text-xs text-muted">
+            Bulk upload supported &middot; JPEG, PNG, WebP &middot; 64&times;64 to
+            10000&times;10000px &middot; max 10 MB each &middot; EXIF stripped
+          </span>
+          <input
+            id="collection-upload-input"
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            disabled={disabled || submitting}
+            onChange={(e) => {
+              void handleSelectedFiles(e.target.files);
+              e.target.value = "";
+            }}
+          />
+        </label>
+
+        {items.length > 0 ? (
+          <div className="mt-2 w-full">
+            <div className="mb-2 flex items-center justify-between text-xs text-muted">
+              <span>{items.length} image(s) selected</span>
+              {!submitting ? (
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="text-xs text-danger hover:underline"
+                >
+                  Clear all
+                </button>
+              ) : null}
             </div>
-            <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-muted">
-              <StatusBadge status="completed" label={file.type} />
-              <span>
-                {dimensions.width} &times; {dimensions.height}px
-              </span>
-              <span>&middot; {(file.size / 1024).toFixed(1)} KB</span>
+            <div className="grid max-h-60 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className="relative flex flex-col gap-1 rounded-lg border border-border bg-card p-2 text-left"
+                >
+                  <img
+                    src={item.previewUrl}
+                    alt={item.file.name}
+                    className="h-24 w-full rounded object-cover"
+                  />
+                  {!submitting ? (
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.id)}
+                      aria-label={`Remove ${item.file.name}`}
+                      className="absolute right-1 top-1 rounded-full border border-border bg-card/90 p-1 text-muted hover:text-white"
+                    >
+                      <X className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                  <p className="truncate text-[11px] font-medium text-white">{item.file.name}</p>
+                  <div className="flex items-center justify-between text-[10px] text-muted">
+                    <span>
+                      {item.dimensions.width}&times;{item.dimensions.height}
+                    </span>
+                    <StatusBadge
+                      status={
+                        item.status === "uploaded"
+                          ? "completed"
+                          : item.status === "failed"
+                            ? "failed"
+                            : "queued"
+                      }
+                      label={item.status}
+                    />
+                  </div>
+                  {item.error ? <p className="text-[10px] text-danger">{item.error}</p> : null}
+                </div>
+              ))}
             </div>
           </div>
-        ) : (
-          <label
-            htmlFor="collection-upload-input"
-            className="flex cursor-pointer flex-col items-center gap-2"
-          >
-            <ImagePlus className="h-8 w-8 text-muted" aria-hidden="true" />
-            <span className="text-sm font-medium text-white">
-              Drag &amp; drop an image or click to browse
-            </span>
-            <span className="text-xs text-muted">
-              JPEG, PNG, WebP &middot; 64&times;64 to 10000&times;10000px &middot; max 10 MB
-              &middot; EXIF stripped
-            </span>
-            <input
-              id="collection-upload-input"
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              disabled={disabled}
-              onChange={(e) => void handleSelectedFile(e.target.files?.[0])}
-            />
-          </label>
-        )}
+        ) : null}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -241,8 +337,8 @@ export function ImageUploadDropzone({
           className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
         />
         <span>
-          I confirm documented permission/consent has been obtained for this subject and processing
-          purpose.
+          I confirm documented permission/consent has been obtained for these subjects and
+          processing purpose.
         </span>
       </label>
 
@@ -254,7 +350,7 @@ export function ImageUploadDropzone({
           onChange={(e) => setSubjectAdultConfirmed(e.target.checked)}
           className="mt-0.5 h-4 w-4 rounded border-border accent-primary"
         />
-        <span>I confirm that no minors are depicted in this image.</span>
+        <span>I confirm that no minors are depicted in these images.</span>
       </label>
 
       {progress !== null ? (
@@ -277,8 +373,8 @@ export function ImageUploadDropzone({
           <ShieldCheck className="h-4 w-4 text-success" aria-hidden="true" />
           Signed private upload
         </span>
-        <Button type="submit" loading={submitting} disabled={disabled || !file}>
-          Enroll image
+        <Button type="submit" loading={submitting} disabled={disabled || items.length === 0}>
+          {items.length > 1 ? `Enroll ${items.length} images` : "Enroll image"}
         </Button>
       </div>
     </form>

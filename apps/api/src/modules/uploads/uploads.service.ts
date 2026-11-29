@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import type { CollectionImageDto, UploadTicketDto } from "@app/types";
 import type { CreateUploadTicketInput } from "@app/validation";
+import type { AiServiceClient } from "../../lib/ai-client.js";
 import { inspectAndSanitizeImage } from "../../lib/image-security.js";
 import type { PrivateStorageAdapter } from "../../lib/storage.js";
 import { AppError } from "../../middleware/error-handler.js";
@@ -33,6 +34,7 @@ export class UploadsService {
   constructor(
     private readonly repo: UploadsRepository,
     private readonly storage: PrivateStorageAdapter,
+    private readonly aiClient?: AiServiceClient,
   ) {}
 
   async createUploadTicket(
@@ -126,6 +128,16 @@ export class UploadsService {
       height: inspected.height,
       sha256: inspected.sha256,
     });
+
+    await this.aiClient
+      ?.enrollImage?.({
+        workspaceId: params.workspaceId,
+        collectionId: record.collectionId,
+        imageId: record.id,
+        imageBase64: inspected.strippedBuffer.toString("base64"),
+        allowSyntheticFallback: true,
+      })
+      .catch(() => undefined);
 
     return {
       imageId: record.id,

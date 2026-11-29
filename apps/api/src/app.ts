@@ -218,7 +218,10 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // 6. Uploads
   const uploadsRepo = options.uploadsRepository ?? new PrismaUploadsRepository();
   const storageAdapter = options.storageAdapter ?? new LocalPrivateStorageAdapter();
-  const uploadsController = new UploadsController(new UploadsService(uploadsRepo, storageAdapter));
+  const aiClient = options.aiClient ?? new HttpAiServiceClient();
+  const uploadsController = new UploadsController(
+    new UploadsService(uploadsRepo, storageAdapter, aiClient),
+  );
   app.use(
     "/api/v1/workspaces/:workspaceId/uploads",
     createUploadsRouter(uploadsController, resolveWorkspaceRole),
@@ -231,11 +234,12 @@ export function createApp(options: CreateAppOptions = {}): Express {
     (env.redisUrl && env.nodeEnv !== "test"
       ? new BullMqSearchQueue(env.redisUrl)
       : new InMemorySearchQueue());
-  const aiClient = options.aiClient ?? new HttpAiServiceClient();
   const searchesWorker = new SearchesWorker(searchesRepo, aiClient, storageAdapter);
   searchQueue.registerProcessor((payload) => searchesWorker.process(payload));
 
-  const searchesController = new SearchesController(new SearchesService(searchesRepo, searchQueue));
+  const searchesController = new SearchesController(
+    new SearchesService(searchesRepo, searchQueue, storageAdapter),
+  );
   app.use(
     "/api/v1/workspaces/:workspaceId/searches",
     createSearchesRouter(searchesController, resolveWorkspaceRole),

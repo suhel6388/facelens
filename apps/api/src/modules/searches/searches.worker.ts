@@ -37,10 +37,31 @@ export class SearchesWorker {
 
       let results: { collectionImageId: string; similarityEstimate: number; rank: number }[] = [];
       if (queryBase64.length > 0) {
+        if (this.repo.listConsentedCollectionImages && this.aiClient.enrollImage) {
+          const images = await this.repo.listConsentedCollectionImages(
+            payload.workspaceId,
+            payload.collectionId,
+          );
+          for (const img of images) {
+            const buf = await this.storage.getObject(img.storageKey);
+            if (!buf) continue;
+            await this.aiClient
+              .enrollImage({
+                workspaceId: payload.workspaceId,
+                collectionId: payload.collectionId,
+                imageId: img.id,
+                imageBase64: buf.toString("base64"),
+                allowSyntheticFallback: true,
+              })
+              .catch(() => undefined);
+          }
+        }
+
         results = await this.aiClient.searchCollection({
           workspaceId: payload.workspaceId,
           collectionId: payload.collectionId,
           queryBase64,
+          minSimilarity: 0.78,
         });
       }
 

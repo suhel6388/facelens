@@ -48,18 +48,18 @@ export function AppShell({
       <AppSidebar mobileOpen={mobileOpen} onCloseMobile={() => setMobileOpen(false)} />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur-md">
+        <header className="sticky top-0 z-30 border-b border-white/[0.12] bg-[#050505]/90 backdrop-blur-md">
           <div className="mx-auto flex h-16 max-w-shell items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
             <div className="flex items-center gap-3">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 aria-label="Open navigation menu"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border bg-surface text-white hover:bg-elevated focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary lg:hidden"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-[8px] border border-white/[0.12] bg-[#0B0B0B] text-[#F4F4F4] hover:bg-[#191919] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F4F4] lg:hidden"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
-              <h1 className="text-lg font-semibold tracking-tight text-white sm:text-xl">
+              <h1 className="font-display text-lg font-semibold tracking-tight text-[#F4F4F4] sm:text-xl">
                 {title}
               </h1>
             </div>

@@ -26,22 +26,24 @@ export function BrandLogo({ className, showWordmark = true }: BrandLogoProps) {
           y="1"
           width="26"
           height="26"
-          rx="8"
-          fill="#151821"
-          stroke="#252A35"
-          strokeWidth="1.5"
+          rx="4"
+          fill="#0B0B0B"
+          stroke="rgba(255,255,255,0.22)"
+          strokeWidth="1.25"
         />
         <path
           d="M8.5 10.5V8.5H10.5M17.5 8.5H19.5V10.5M19.5 17.5V19.5H17.5M10.5 19.5H8.5V17.5"
-          stroke="#6575FF"
-          strokeWidth="1.75"
+          stroke="#D6D6D6"
+          strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
-        <circle cx="14" cy="14" r="3.5" stroke="#E94B78" strokeWidth="1.75" />
+        <circle cx="14" cy="14" r="3.2" stroke="#F4F4F4" strokeWidth="1.5" />
       </svg>
       {showWordmark ? (
-        <span className="text-base font-semibold tracking-tight text-white">FaceLens</span>
+        <span className="font-display text-sm font-bold uppercase tracking-[0.16em] text-[#F4F4F4]">
+          FaceLens
+        </span>
       ) : null}
     </span>
   );

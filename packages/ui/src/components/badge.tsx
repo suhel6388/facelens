@@ -11,12 +11,12 @@ const STATUS_MAP: Record<
 > = {
   queued: {
     label: "Queued",
-    classes: "border-[#6575FF]/30 bg-[#6575FF]/15 text-[#A5B4FC]",
+    classes: "border-white/[0.16] bg-[#111111] text-[#D6D6D6]",
     Icon: Clock,
   },
   processing: {
     label: "Processing",
-    classes: "border-[#6575FF]/40 bg-[#6575FF]/20 text-white",
+    classes: "border-white/30 bg-[#191919] text-[#F4F4F4]",
     Icon: Loader2,
   },
   completed: {
@@ -36,7 +36,7 @@ const STATUS_MAP: Record<
   },
   archived: {
     label: "Archived",
-    classes: "border-[#252A35] bg-[#1B202B] text-[#9CA3AF]",
+    classes: "border-white/[0.12] bg-[#111111] text-[#929292]",
     Icon: Archive,
   },
 };

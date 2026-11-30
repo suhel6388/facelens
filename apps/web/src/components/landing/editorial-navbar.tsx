@@ -9,7 +9,7 @@ const NAV_ITEMS = [
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How It Works" },
   { href: "#privacy", label: "Privacy" },
-  { href: "/contact", label: "Contact" },
+  // { href: "/contact", label: "Contact" },
 ] as const;
 
 export function FaceLensGeometricLogo() {

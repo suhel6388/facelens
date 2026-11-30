@@ -74,14 +74,14 @@ export function AppSidebar({ mobileOpen, onCloseMobile }: AppSidebarProps) {
                 onClick={onCloseMobile}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-10 items-center gap-3 rounded-[9px] px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary",
+                  "flex h-10 items-center gap-3 rounded-[8px] px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F4F4]",
                   active
-                    ? "bg-elevated text-white"
-                    : "text-muted hover:bg-elevated/60 hover:text-white",
+                    ? "bg-[#191919] text-[#F4F4F4]"
+                    : "text-[#929292] hover:bg-[#111111] hover:text-[#F4F4F4]",
                 )}
               >
                 <Icon
-                  className={cn("h-4 w-4 shrink-0", active ? "text-primary" : "text-muted")}
+                  className={cn("h-4 w-4 shrink-0", active ? "text-[#F4F4F4]" : "text-[#666666]")}
                   aria-hidden="true"
                 />
                 <span>{item.label}</span>
@@ -91,9 +91,11 @@ export function AppSidebar({ mobileOpen, onCloseMobile }: AppSidebarProps) {
         </nav>
       </div>
 
-      <div className="rounded-xl border border-border bg-card p-3.5 text-xs text-muted">
-        <p className="font-medium text-white">Private Collections Only</p>
-        <p className="mt-1 leading-relaxed">
+      <div className="rounded-[10px] border border-white/[0.12] bg-[#0B0B0B] p-3.5 text-xs text-[#929292]">
+        <p className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#F4F4F4]">
+          Private Collections Only
+        </p>
+        <p className="mt-1.5 leading-relaxed">
           Comparisons run solely against explicitly authorized collections. Similarity scores are
           estimates.
         </p>
@@ -103,7 +105,7 @@ export function AppSidebar({ mobileOpen, onCloseMobile }: AppSidebarProps) {
 
   return (
     <>
-      <aside className="hidden w-[248px] shrink-0 border-r border-border bg-surface lg:block">
+      <aside className="hidden w-[248px] shrink-0 border-r border-white/[0.12] bg-[#080808] lg:block">
         <div className="sticky top-0 h-screen">{navContent}</div>
       </aside>
 

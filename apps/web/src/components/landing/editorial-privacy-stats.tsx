@@ -68,50 +68,50 @@ export function EditorialPrivacyAndTrust() {
 
           <RevealOnScroll delayMs={100} className="lg:col-span-6">
             <ScrollParallax speedY={-22}>
-            {/* Subtle technical illustration of a browser window and local storage */}
-            <div className="border border-white/[0.14] bg-[#050505] p-5 sm:p-7">
-              <div className="flex items-center justify-between border-b border-white/[0.14] pb-3.5">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 border border-white/30" />
-                  <span className="h-2.5 w-2.5 border border-white/20" />
-                  <span className="h-2.5 w-2.5 border border-white/10" />
+              {/* Subtle technical illustration of a browser window and local storage */}
+              <div className="border border-white/[0.14] bg-[#050505] p-5 sm:p-7">
+                <div className="flex items-center justify-between border-b border-white/[0.14] pb-3.5">
+                  <div className="flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 border border-white/30" />
+                    <span className="h-2.5 w-2.5 border border-white/20" />
+                    <span className="h-2.5 w-2.5 border border-white/10" />
+                  </div>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#858585]">
+                    CLIENT SANDBOX // INDEXEDDB
+                  </span>
                 </div>
-                <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#858585]">
-                  CLIENT SANDBOX // INDEXEDDB
-                </span>
-              </div>
 
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="border border-white/15 bg-[#0B0B0B] p-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#858585]">
-                    STORE 01 // RECORDS
-                  </p>
-                  <p className="mt-2 font-mono text-xs text-[#F4F4F4]">
-                    SHA-256 + dHash + 64D Vector
-                  </p>
-                  <div className="mt-4 h-1 w-full bg-[#151515]">
-                    <div className="h-full w-3/4 bg-[#D6D6D6]" />
+                <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                  <div className="border border-white/15 bg-[#0B0B0B] p-4">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#858585]">
+                      STORE 01 // RECORDS
+                    </p>
+                    <p className="mt-2 font-mono text-xs text-[#F4F4F4]">
+                      SHA-256 + dHash + 64D Vector
+                    </p>
+                    <div className="mt-4 h-1 w-full bg-[#151515]">
+                      <div className="h-full w-3/4 bg-[#D6D6D6]" />
+                    </div>
+                  </div>
+
+                  <div className="border border-white/15 bg-[#0B0B0B] p-4">
+                    <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#858585]">
+                      STORE 02 // BLOBS
+                    </p>
+                    <p className="mt-2 font-mono text-xs text-[#F4F4F4]">
+                      Originals + 320px Thumbnails
+                    </p>
+                    <div className="mt-4 h-1 w-full bg-[#151515]">
+                      <div className="h-full w-1/2 bg-[#858585]" />
+                    </div>
                   </div>
                 </div>
 
-                <div className="border border-white/15 bg-[#0B0B0B] p-4">
-                  <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#858585]">
-                    STORE 02 // BLOBS
-                  </p>
-                  <p className="mt-2 font-mono text-xs text-[#F4F4F4]">
-                    Originals + 320px Thumbnails
-                  </p>
-                  <div className="mt-4 h-1 w-full bg-[#151515]">
-                    <div className="h-full w-1/2 bg-[#858585]" />
-                  </div>
+                <div className="mt-4 flex items-center justify-between border border-dashed border-white/15 bg-[#0B0B0B] px-4 py-3 font-mono text-[11px]">
+                  <span className="text-[#858585]">CENTRAL DATABASE UPLOAD</span>
+                  <span className="text-[#F4F4F4]">DISABLED IN LOCAL VAULT</span>
                 </div>
               </div>
-
-              <div className="mt-4 flex items-center justify-between border border-dashed border-white/15 bg-[#0B0B0B] px-4 py-3 font-mono text-[11px]">
-                <span className="text-[#858585]">CENTRAL DATABASE UPLOAD</span>
-                <span className="text-[#F4F4F4]">DISABLED IN LOCAL VAULT</span>
-              </div>
-            </div>
             </ScrollParallax>
           </RevealOnScroll>
         </div>

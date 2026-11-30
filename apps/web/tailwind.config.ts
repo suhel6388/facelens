@@ -6,23 +6,23 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        background: "#08090D",
-        surface: "#101218",
-        card: "#151821",
-        elevated: "#1B202B",
-        border: "#252A35",
+        background: "#050505",
+        surface: "#0B0B0B",
+        card: "#0B0B0B",
+        elevated: "#111111",
+        border: "rgba(255,255,255,0.12)",
         primary: {
-          DEFAULT: "#E94B78",
-          foreground: "#FFFFFF",
+          DEFAULT: "#F4F4F4",
+          foreground: "#050505",
         },
         secondary: {
-          DEFAULT: "#6575FF",
-          foreground: "#FFFFFF",
+          DEFAULT: "#D6D6D6",
+          foreground: "#050505",
         },
-        foreground: "#FFFFFF",
+        foreground: "#F4F4F4",
         muted: {
-          DEFAULT: "#9CA3AF",
-          foreground: "#9CA3AF",
+          DEFAULT: "#929292",
+          foreground: "#666666",
         },
         success: "#22C55E",
         warning: "#F59E0B",

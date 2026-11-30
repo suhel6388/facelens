@@ -5,6 +5,17 @@ import Link from "next/link";
 import { ArrowUpRight, Folder, HardDrive, Search, Upload } from "lucide-react";
 import { RevealOnScroll, ScrollParallax } from "./editorial-motion";
 
+const PREVIEW_GRID_PHOTOS = [
+  "/50_male_passport_size_photos/12_rishabh_singh_22_bhopal.jpg",
+  "/50_male_passport_size_photos/13_mayank_kumar_25_allahabad.jpg",
+  "/50_male_passport_size_photos/14_tushar_yadav_23_fatehpur.jpg",
+  "/50_male_passport_size_photos/15_harsh_gupta_26_azamgarh.jpg",
+  "/50_male_passport_size_photos/16_nitish_kumar_24_sultanpur.jpg",
+  "/50_male_passport_size_photos/17_karan_singh_22_barabanki.jpg",
+  "/50_male_passport_size_photos/18_amit_patel_25_aligarh.jpg",
+  "/50_male_passport_size_photos/19_pradeep_yadav_23_raebareli.jpg",
+] as const;
+
 const SAMPLE_COLLECTIONS = [
   {
     id: "archive-alpha",
@@ -155,20 +166,17 @@ export function EditorialProductPreview() {
                       </span>
                     </div>
                     <div className="grid grid-cols-4 gap-2.5">
-                      {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
+                      {PREVIEW_GRID_PHOTOS.map((src, i) => (
                         <div
-                          key={i}
+                          key={src}
                           className="border border-white/[0.12] bg-[#151515] p-1"
                         >
                           <div className="aspect-square overflow-hidden bg-[#050505]">
                             <img
-                              src="/imgcinematic.png"
+                              src={src}
                               alt=""
                               aria-hidden="true"
-                              className="h-full w-full object-cover grayscale contrast-125"
-                              style={{
-                                objectPosition: `${(i * 19) % 100}% ${(i * 27) % 100}%`,
-                              }}
+                              className="h-full w-full object-cover object-top grayscale contrast-125"
                             />
                           </div>
                           <p className="mt-1 truncate font-mono text-[9px] text-[#858585]">
@@ -189,10 +197,10 @@ export function EditorialProductPreview() {
                     <div className="mt-3 flex items-center gap-3">
                       <div className="h-14 w-14 shrink-0 overflow-hidden border border-white/25 bg-[#151515]">
                         <img
-                          src="/imgcinematic.png"
+                          src="/50_male_passport_size_photos/20_vivek_sharma_24_unnao.jpg"
                           alt=""
                           aria-hidden="true"
-                          className="h-full w-full object-cover grayscale contrast-125"
+                          className="h-full w-full object-cover object-top grayscale contrast-125"
                         />
                       </div>
                       <div className="min-w-0">

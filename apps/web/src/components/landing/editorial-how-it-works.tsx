@@ -68,26 +68,26 @@ export function EditorialHowItWorks() {
             <RevealOnScroll key={step.num} delayMs={idx * 90}>
               <ScrollParallax speedY={(idx - 1) * 14}>
                 <div className="relative flex h-full flex-col justify-between border border-white/[0.14] bg-[#050505] p-6 sm:p-8">
-                <div>
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex h-12 w-12 items-center justify-center border border-white/25 bg-[#0B0B0B] font-display text-xl font-bold text-[#F4F4F4]">
-                      {step.num}
-                    </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#858585]">
-                      STEP {step.num}
-                    </span>
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex h-12 w-12 items-center justify-center border border-white/25 bg-[#0B0B0B] font-display text-xl font-bold text-[#F4F4F4]">
+                        {step.num}
+                      </span>
+                      <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#858585]">
+                        STEP {step.num}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-7 font-display text-lg font-bold tracking-[0.06em] text-[#F4F4F4]">
+                      {step.title}
+                    </h3>
+                    <p className="mt-3 text-sm leading-relaxed text-[#858585]">{step.description}</p>
                   </div>
 
-                  <h3 className="mt-7 font-display text-lg font-bold tracking-[0.06em] text-[#F4F4F4]">
-                    {step.title}
-                  </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-[#858585]">{step.description}</p>
+                  <p className="mt-8 border-t border-white/[0.1] pt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#D6D6D6]">
+                    {step.meta}
+                  </p>
                 </div>
-
-                <p className="mt-8 border-t border-white/[0.1] pt-4 font-mono text-[10px] uppercase tracking-[0.18em] text-[#D6D6D6]">
-                  {step.meta}
-                </p>
-              </div>
               </ScrollParallax>
             </RevealOnScroll>
           ))}

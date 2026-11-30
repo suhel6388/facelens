@@ -35,7 +35,7 @@ export const DialogContent = React.forwardRef<
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
-        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[14px] border border-[#252A35] bg-[#1B202B] p-6 text-white shadow-2xl focus-visible:outline-none",
+        "fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[10px] border border-white/[0.14] bg-[#0B0B0B] p-6 text-[#F4F4F4] shadow-2xl focus-visible:outline-none",
         className,
       )}
       {...props}
@@ -43,7 +43,7 @@ export const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Close dialog"
-        className="absolute right-4 top-4 rounded-md p-1 text-[#9CA3AF] transition-colors hover:bg-[#252A35] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6575FF]"
+        className="absolute right-4 top-4 rounded-md p-1 text-[#929292] transition-colors hover:bg-[#191919] hover:text-[#F4F4F4] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F4F4]"
       >
         <X className="h-4 w-4" aria-hidden="true" />
       </DialogPrimitive.Close>
@@ -125,7 +125,7 @@ export function ConfirmDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div className="mt-4 rounded-lg border border-[#252A35] bg-[#101218] p-3.5 text-xs text-[#9CA3AF]">
+        <div className="mt-4 rounded-[8px] border border-white/[0.12] bg-[#111111] p-3.5 text-xs text-[#929292]">
           {affectedDataNotice}
         </div>
         <DialogFooter>

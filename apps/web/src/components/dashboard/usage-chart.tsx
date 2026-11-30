@@ -34,28 +34,30 @@ export function UsageChart({ searches }: UsageChartProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div
-        className="flex h-36 items-end justify-between gap-2 rounded-lg border border-border bg-surface/60 px-4 pb-3 pt-4"
-        role="img"
-        aria-label="7-day search activity bar chart"
-      >
-        {buckets.map((bucket) => {
-          const heightPercent = Math.max(8, Math.round((bucket.count / maxCount) * 100));
-          return (
-            <div key={bucket.label} className="flex flex-1 flex-col items-center gap-2">
-              <span className="text-xs tabular-nums text-muted">{bucket.count}</span>
-              <div className="flex h-20 w-full items-end justify-center">
-                <div
-                  className="w-full max-w-[28px] rounded-t-md bg-gradient-to-t from-secondary to-primary transition-all duration-300"
-                  style={{ height: `${heightPercent}%` }}
-                  title={`${bucket.label}: ${bucket.count} searches`}
-                />
+        <div
+          className="flex h-36 items-end justify-between gap-2 rounded-[10px] border border-white/[0.12] bg-[#111111] px-4 pb-3 pt-4"
+          role="img"
+          aria-label="7-day search activity bar chart"
+        >
+          {buckets.map((bucket) => {
+            const heightPercent = Math.max(8, Math.round((bucket.count / maxCount) * 100));
+            return (
+              <div key={bucket.label} className="flex flex-1 flex-col items-center gap-2">
+                <span className="text-xs tabular-nums text-[#929292]">{bucket.count}</span>
+                <div className="flex h-20 w-full items-end justify-center">
+                  <div
+                    className="w-full max-w-[28px] rounded-t-sm bg-[#D6D6D6] transition-all duration-300"
+                    style={{ height: `${heightPercent}%` }}
+                    title={`${bucket.label}: ${bucket.count} searches`}
+                  />
+                </div>
+                <span className="text-[11px] font-medium uppercase tracking-wider text-[#666666]">
+                  {bucket.label}
+                </span>
               </div>
-              <span className="text-[11px] font-medium text-muted">{bucket.label}</span>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
       <p className="type-support">
         Daily comparison requests over the past 7 days within your active workspace.
       </p>

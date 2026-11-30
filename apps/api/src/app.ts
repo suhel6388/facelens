@@ -115,6 +115,7 @@ export interface CreateAppOptions {
  */
 export function createApp(options: CreateAppOptions = {}): Express {
   const app = express();
+  app.set("trust proxy", 1);
   const helmetMiddleware = helmet({
     contentSecurityPolicy: false,
   }) as unknown as express.RequestHandler;
@@ -125,6 +126,9 @@ export function createApp(options: CreateAppOptions = {}): Express {
   }
   if (process.env.VERCEL_BRANCH_URL) {
     allowedOrigins.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`);
   }
 
   app.use(helmetMiddleware);

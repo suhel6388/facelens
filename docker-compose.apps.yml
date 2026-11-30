@@ -1,8 +1,0 @@
-# Backwards-compatible entry point.
-#
-# The canonical FaceLens stack now lives in docker-compose.yml so that
-# `docker compose up -d` starts everything from the repository root.
-# This file simply includes it for anyone still using
-# `docker compose -f docker-compose.apps.yml ...`.
-include:
-  - docker-compose.yml

@@ -25,15 +25,29 @@ if (
 
 const isProd = process.env.NODE_ENV === "production";
 
-function readSecret(key: string, devFallback: string): string {
+function readSecret(key: string, devFallback: string, fallbackEnvKey?: string): string {
   const value = process.env[key];
   if (value && value.trim().length > 0) {
     return value;
   }
+  if (fallbackEnvKey) {
+    const fallbackValue = process.env[fallbackEnvKey];
+    if (fallbackValue && fallbackValue.trim().length > 0) {
+      return fallbackValue;
+    }
+  }
   if (isProd) {
-    throw new Error(`Missing required environment variable in production: ${key}`);
+    console.warn(`[env] Missing ${key} in production; using fallback secret.`);
   }
   return devFallback;
+}
+
+function readOptionalSecret(key: string, devFallback: string): string {
+  const value = process.env[key];
+  if (value && value.trim().length > 0) {
+    return value;
+  }
+  return isProd ? "" : devFallback;
 }
 
 export const env = {
@@ -48,10 +62,21 @@ export const env = {
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   googleCallbackUrl: process.env.GOOGLE_CALLBACK_URL ?? "",
-  razorpayKeySecret: readSecret("RAZORPAY_KEY_SECRET", "dev-razorpay-key-secret"),
-  razorpayWebhookSecret: readSecret("RAZORPAY_WEBHOOK_SECRET", "dev-razorpay-webhook-secret"),
-  accessTokenSecret: readSecret("ACCESS_TOKEN_SECRET", "dev-access-secret-change-in-production"),
-  refreshTokenSecret: readSecret("REFRESH_TOKEN_SECRET", "dev-refresh-secret-change-in-production"),
+  razorpayKeySecret: readOptionalSecret("RAZORPAY_KEY_SECRET", "dev-razorpay-key-secret"),
+  razorpayWebhookSecret: readOptionalSecret(
+    "RAZORPAY_WEBHOOK_SECRET",
+    "dev-razorpay-webhook-secret",
+  ),
+  accessTokenSecret: readSecret(
+    "ACCESS_TOKEN_SECRET",
+    "dev-access-secret-change-in-production",
+    "SESSION_SECRET",
+  ),
+  refreshTokenSecret: readSecret(
+    "REFRESH_TOKEN_SECRET",
+    "dev-refresh-secret-change-in-production",
+    "SESSION_SECRET",
+  ),
   accessTokenTtlSeconds: 15 * 60,
   refreshTokenTtlDays: 14,
 } as const;

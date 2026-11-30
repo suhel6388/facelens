@@ -63,6 +63,14 @@ export class BillingService {
     actorId: string,
     input: VerifyRazorpayPaymentInput,
   ): Promise<{ verified: boolean; subscription: SubscriptionDto }> {
+    if (!env.razorpayKeySecret) {
+      throw new AppError(
+        503,
+        "BILLING_NOT_CONFIGURED",
+        "Razorpay billing is not configured on the server.",
+      );
+    }
+
     const expected = crypto
       .createHmac("sha256", env.razorpayKeySecret)
       .update(`${input.razorpay_order_id}|${input.razorpay_payment_id}`)
@@ -96,6 +104,14 @@ export class BillingService {
     event: string;
     orderId?: string;
   }): Promise<{ processed: boolean }> {
+    if (!env.razorpayWebhookSecret) {
+      throw new AppError(
+        503,
+        "BILLING_NOT_CONFIGURED",
+        "Razorpay webhook secret is not configured on the server.",
+      );
+    }
+
     const expected = crypto
       .createHmac("sha256", env.razorpayWebhookSecret)
       .update(params.rawPayload)

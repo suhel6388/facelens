@@ -1,16 +1,17 @@
 import { EventEmitter } from "node:events";
 import { Readable } from "node:stream";
-import type { Express, Request, Response } from "express";
 import type { NextRequest } from "next/server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-let cachedApp: Express | null = null;
+type ExpressHandler = (req: unknown, res: unknown) => void;
 
-async function getExpressApp(): Promise<Express> {
+let cachedApp: ExpressHandler | null = null;
+
+async function getExpressApp(): Promise<ExpressHandler> {
   if (!cachedApp) {
-    const apiModule = (await import("@app/api")) as { createApp: () => Express };
+    const apiModule = (await import("@app/api")) as { createApp: () => ExpressHandler };
     cachedApp = apiModule.createApp();
   }
   return cachedApp;
@@ -135,7 +136,13 @@ async function handleRequest(request: NextRequest): Promise<globalThis.Response>
       write(chunk: Uint8Array | string, encoding?: BufferEncoding) {
         this.headersSent = true;
         if (chunk) {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding));
+          chunks.push(
+            Buffer.isBuffer(chunk)
+              ? chunk
+              : typeof chunk === "string"
+                ? Buffer.from(chunk, encoding)
+                : Buffer.from(chunk),
+          );
         }
         return true;
       },
@@ -144,16 +151,22 @@ async function handleRequest(request: NextRequest): Promise<globalThis.Response>
         if (typeof chunk === "function") {
           chunk();
         } else if (chunk) {
-          chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk, encoding));
+          chunks.push(
+            Buffer.isBuffer(chunk)
+              ? chunk
+              : typeof chunk === "string"
+                ? Buffer.from(chunk, encoding)
+                : Buffer.from(chunk),
+          );
         }
-        this.emit("finish");
+        resEmitter.emit("finish");
         finish();
         return this;
       },
     });
 
     try {
-      app(mockReq as unknown as Request, mockRes as unknown as Response);
+      app(mockReq, mockRes);
     } catch (err) {
       if (!settled) {
         settled = true;

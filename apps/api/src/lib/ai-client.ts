@@ -26,7 +26,12 @@ export interface AiServiceClient {
 }
 
 export class HttpAiServiceClient implements AiServiceClient {
-  constructor(private readonly baseUrl = env.aiServiceUrl) {}
+  constructor(private readonly baseUrl?: string) {}
+
+  private resolveUrl(pathname: string): URL {
+    const rawBase = this.baseUrl ?? process.env.AI_SERVICE_URL ?? env.aiServiceUrl;
+    return new URL(pathname.replace(/^\//, ""), rawBase.endsWith("/") ? rawBase : `${rawBase}/`);
+  }
 
   async enrollImage(params: {
     workspaceId: string;
@@ -35,7 +40,7 @@ export class HttpAiServiceClient implements AiServiceClient {
     imageBase64: string;
     allowSyntheticFallback?: boolean;
   }): Promise<void> {
-    const res = await fetch(`${this.baseUrl}/v1/enroll`, {
+    const res = await fetch(this.resolveUrl("v1/enroll"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -59,7 +64,7 @@ export class HttpAiServiceClient implements AiServiceClient {
     topK?: number;
     minSimilarity?: number;
   }): Promise<AiSearchCandidate[]> {
-    const res = await fetch(`${this.baseUrl}/v1/search`, {
+    const res = await fetch(this.resolveUrl("v1/search"), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -89,7 +94,7 @@ export class HttpAiServiceClient implements AiServiceClient {
   }
 
   async deleteCollectionIndex(workspaceId: string, collectionId: string): Promise<void> {
-    await fetch(`${this.baseUrl}/v1/indexes/${workspaceId}/collections/${collectionId}`, {
+    await fetch(this.resolveUrl(`v1/indexes/${workspaceId}/collections/${collectionId}`), {
       method: "DELETE",
       signal: AbortSignal.timeout(5000),
     }).catch(() => undefined);
@@ -101,7 +106,7 @@ export class HttpAiServiceClient implements AiServiceClient {
     imageId: string,
   ): Promise<void> {
     await fetch(
-      `${this.baseUrl}/v1/indexes/${workspaceId}/collections/${collectionId}/images/${imageId}`,
+      this.resolveUrl(`v1/indexes/${workspaceId}/collections/${collectionId}/images/${imageId}`),
       {
         method: "DELETE",
         signal: AbortSignal.timeout(5000),

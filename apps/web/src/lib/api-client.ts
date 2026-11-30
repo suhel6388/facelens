@@ -41,7 +41,7 @@ import type {
   VerifyRazorpayPaymentInput,
 } from "@app/validation";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
 
 export class ApiClientError extends Error {
   public readonly status: number;

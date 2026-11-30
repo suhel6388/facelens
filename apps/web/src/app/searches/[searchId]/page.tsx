@@ -19,7 +19,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { useWorkspaceSession } from "@/hooks/use-workspace-session";
 import { ApiClientError, searchesApi, type SearchWithResultsDto } from "@/lib/api-client";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000/api/v1";
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? "/api/v1";
 
 function PrivateResultImage({
   workspaceId,

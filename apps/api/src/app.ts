@@ -114,10 +114,24 @@ export function createApp(options: CreateAppOptions = {}): Express {
     contentSecurityPolicy: false,
   }) as unknown as express.RequestHandler;
 
+  const allowedOrigins = new Set<string>([env.webOrigin]);
+  if (process.env.VERCEL_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_URL}`);
+  }
+  if (process.env.VERCEL_BRANCH_URL) {
+    allowedOrigins.add(`https://${process.env.VERCEL_BRANCH_URL}`);
+  }
+
   app.use(helmetMiddleware);
   app.use(
     cors({
-      origin: env.webOrigin,
+      origin: (origin, callback) => {
+        if (!origin || allowedOrigins.has(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(null, false);
+      },
       credentials: true,
     }),
   );

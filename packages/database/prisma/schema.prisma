@@ -64,7 +64,10 @@ enum AuthTokenType {
 model User {
   id              String            @id @default(uuid()) @db.Uuid
   email           String            @unique
-  passwordHash    String
+  passwordHash    String?
+  googleId        String?           @unique
+  avatarUrl       String?
+  authProvider    String            @default("LOCAL")
   name            String
   role            UserRole          @default(USER)
   emailVerifiedAt DateTime?
@@ -79,6 +82,7 @@ model User {
   visits          UserVisit[]
 
   @@index([email])
+  @@index([googleId])
 }
 
 model AuthToken {

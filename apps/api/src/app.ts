@@ -34,7 +34,11 @@ import {
 import { AuthController } from "./modules/auth/auth.controller.js";
 import { PrismaAuthRepository, type AuthRepository } from "./modules/auth/auth.repository.js";
 import { createAuthRouter } from "./modules/auth/auth.routes.js";
-import { AuthService, type AuthTokenDispatcher } from "./modules/auth/auth.service.js";
+import {
+  AuthService,
+  type AuthTokenDispatcher,
+  type GoogleCodeExchanger,
+} from "./modules/auth/auth.service.js";
 import { BillingController } from "./modules/billing/billing.controller.js";
 import {
   PrismaBillingRepository,
@@ -90,6 +94,7 @@ import { SearchesWorker } from "./modules/searches/searches.worker.js";
 export interface CreateAppOptions {
   authRepository?: AuthRepository;
   dispatchToken?: AuthTokenDispatcher;
+  exchangeGoogleCode?: GoogleCodeExchanger;
   usersRepository?: UsersRepository;
   workspacesRepository?: WorkspacesRepository;
   collectionsRepository?: CollectionsRepository;
@@ -182,7 +187,11 @@ export function createApp(options: CreateAppOptions = {}): Express {
     authRepo.getWorkspaceRole(wsId, userId);
 
   // 1. Auth
-  const authService = new AuthService(authRepo, options.dispatchToken);
+  const authService = new AuthService(
+    authRepo,
+    options.dispatchToken,
+    options.exchangeGoogleCode,
+  );
   const authController = new AuthController(authService);
   app.use("/api/v1/auth", createAuthRouter(authController));
 

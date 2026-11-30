@@ -170,7 +170,7 @@ export function EditorialPrivacyAndTrust() {
 
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
               <Link
-                href="/local-collection"
+                href="/dashboard"
                 className="group inline-flex items-center justify-center gap-2 bg-[#F4F4F4] px-7 py-4 text-xs font-semibold uppercase tracking-[0.16em] text-[#050505] transition-colors hover:bg-[#D6D6D6]"
               >
                 <span>Get Started</span>

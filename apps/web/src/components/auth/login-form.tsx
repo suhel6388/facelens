@@ -7,6 +7,14 @@ import { toast } from "sonner";
 import { loginSchema } from "@app/validation";
 import { Button, Input } from "@app/ui";
 import { ApiClientError, authApi } from "@/lib/api-client";
+import { GoogleAuthButton } from "./google-auth-button";
+
+const GOOGLE_ERROR_MESSAGES: Record<string, string> = {
+  google_not_configured: "Google Sign-In is not configured on the server yet.",
+  google_access_denied: "Google Sign-In was cancelled.",
+  google_invalid_state: "Google Sign-In session expired. Please try again.",
+  google_auth_failed: "Unable to complete Google Sign-In. Please try again.",
+};
 
 export function LoginForm() {
   const router = useRouter();
@@ -23,7 +31,10 @@ export function LoginForm() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [fieldErrors, setFieldErrors] = React.useState<{ email?: string; password?: string }>({});
-  const [formError, setFormError] = React.useState<string | null>(null);
+  const oauthErrorCode = searchParams.get("error") ?? "";
+  const [formError, setFormError] = React.useState<string | null>(
+    GOOGLE_ERROR_MESSAGES[oauthErrorCode] ?? null,
+  );
   const [loading, setLoading] = React.useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -107,6 +118,16 @@ export function LoginForm() {
       <Button type="submit" variant="primary" loading={loading} className="mt-1 w-full">
         Sign in
       </Button>
+
+      <div className="relative my-1 flex items-center">
+        <div className="flex-grow border-t border-border" />
+        <span className="mx-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          or
+        </span>
+        <div className="flex-grow border-t border-border" />
+      </div>
+
+      <GoogleAuthButton nextPath={nextPath} />
     </form>
   );
 }

@@ -149,4 +149,18 @@ describe("Phase 6 User Dashboard", () => {
     expect(screen.getByText("Recent activity")).toBeTruthy();
     expect(screen.getByText("How to Search Images in 3 Easy Steps")).toBeTruthy();
   });
+
+  it("redirects unauthenticated visitors from DashboardPage to /login without rendering dashboard", async () => {
+    const { authApi } = await import("@/lib/api-client");
+    vi.mocked(authApi.me).mockRejectedValueOnce(new Error("Unauthorized"));
+    mockReplace.mockClear();
+
+    render(<DashboardPage />);
+    expect(screen.getByText(/Verifying authenticated session/i)).toBeTruthy();
+    expect(screen.queryByText("Search statistics")).toBeNull();
+
+    await waitFor(() => {
+      expect(mockReplace).toHaveBeenCalledWith("/login?next=%2Fdashboard");
+    });
+  });
 });

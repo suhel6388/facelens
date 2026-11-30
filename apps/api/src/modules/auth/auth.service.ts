@@ -64,10 +64,81 @@ function buildSlug(name: string): string {
   return `${base || "workspace"}-${suffix}`;
 }
 
+export interface GoogleUserProfile {
+  sub: string;
+  email: string;
+  name: string;
+  picture?: string;
+  email_verified?: boolean;
+}
+
+export type GoogleCodeExchanger = (params: {
+  code: string;
+  redirectUri: string;
+}) => Promise<GoogleUserProfile>;
+
+async function defaultExchangeGoogleCode(params: {
+  code: string;
+  redirectUri: string;
+}): Promise<GoogleUserProfile> {
+  const clientId = process.env.GOOGLE_CLIENT_ID?.trim() || env.googleClientId;
+  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim() || env.googleClientSecret;
+  if (!clientId || !clientSecret) {
+    throw new AppError(
+      503,
+      "GOOGLE_OAUTH_NOT_CONFIGURED",
+      "Google OAuth credentials are not configured on the server.",
+    );
+  }
+
+  const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      code: params.code,
+      client_id: clientId,
+      client_secret: clientSecret,
+      redirect_uri: params.redirectUri,
+      grant_type: "authorization_code",
+    }),
+  });
+
+  if (!tokenRes.ok) {
+    throw new AppError(401, "GOOGLE_TOKEN_EXCHANGE_FAILED", "Failed to verify Google login.");
+  }
+
+  const tokenData = (await tokenRes.json()) as { access_token?: string };
+  if (!tokenData.access_token) {
+    throw new AppError(401, "GOOGLE_TOKEN_MISSING", "Google access token was not returned.");
+  }
+
+  const profileRes = await fetch("https://openidconnect.googleapis.com/v1/userinfo", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+  });
+
+  if (!profileRes.ok) {
+    throw new AppError(401, "GOOGLE_PROFILE_FAILED", "Unable to retrieve Google account profile.");
+  }
+
+  const profile = (await profileRes.json()) as Partial<GoogleUserProfile>;
+  if (!profile.sub || !profile.email) {
+    throw new AppError(401, "GOOGLE_PROFILE_INVALID", "Google account email is required.");
+  }
+
+  return {
+    sub: profile.sub,
+    email: profile.email,
+    name: profile.name || profile.email.split("@")[0] || "FaceLens User",
+    picture: profile.picture,
+    email_verified: profile.email_verified,
+  };
+}
+
 export class AuthService {
   constructor(
     private readonly repo: AuthRepository,
     private readonly dispatchToken?: AuthTokenDispatcher,
+    private readonly exchangeGoogleCode: GoogleCodeExchanger = defaultExchangeGoogleCode,
   ) {}
 
   async register(
@@ -130,6 +201,13 @@ export class AuthService {
     if (!user) {
       throw new AppError(401, "INVALID_CREDENTIALS", "Invalid email or password.");
     }
+    if (!user.passwordHash) {
+      throw new AppError(
+        401,
+        "GOOGLE_ACCOUNT_ONLY",
+        "This account uses Google Sign-In. Please continue with Google.",
+      );
+    }
 
     const valid = await verifyPassword(input.password, user.passwordHash);
     if (!valid) {
@@ -142,6 +220,61 @@ export class AuthService {
     await this.repo.writeAuditLog({
       actorId: user.id,
       action: "auth.login",
+      resourceType: "user",
+      resourceId: user.id,
+    });
+
+    return {
+      me: {
+        user: toUserDto(user),
+        workspaces: workspaces.map(toWorkspaceDto),
+      },
+      tokens,
+    };
+  }
+
+  async loginWithGoogleCode(
+    params: {
+      code: string;
+      redirectUri: string;
+      userAgent: string | null;
+      ipAddress: string | null;
+    },
+  ): Promise<AuthServiceResult> {
+    const profile = await this.exchangeGoogleCode({
+      code: params.code,
+      redirectUri: params.redirectUri,
+    });
+
+    if (!this.repo.upsertGoogleUserWithWorkspace) {
+      throw new AppError(
+        501,
+        "GOOGLE_OAUTH_UNSUPPORTED",
+        "Google OAuth repository handler is not configured.",
+      );
+    }
+
+    const workspaceName = `${profile.name.split(" ")[0] ?? "My"}'s Workspace`;
+    const { user, workspace, isNewUser } = await this.repo.upsertGoogleUserWithWorkspace({
+      googleId: profile.sub,
+      email: profile.email,
+      name: profile.name,
+      avatarUrl: profile.picture ?? null,
+      emailVerified: Boolean(profile.email_verified),
+      workspaceName,
+      workspaceSlug: buildSlug(workspaceName),
+    });
+
+    const workspaces = await this.repo.listUserWorkspaces(user.id);
+    const tokens = await this.issueSessionTokens(user, {
+      userAgent: params.userAgent,
+      ipAddress: params.ipAddress,
+    });
+
+    await this.repo.writeAuditLog({
+      workspaceId: workspace.id,
+      actorId: user.id,
+      action: isNewUser ? "auth.google_register" : "auth.google_login",
       resourceType: "user",
       resourceId: user.id,
     });

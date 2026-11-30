@@ -8,6 +8,8 @@ export function createAuthRouter(controller: AuthController): Router {
 
   router.post("/register", authRateLimiter, controller.register);
   router.post("/login", authRateLimiter, controller.login);
+  router.get("/google", authRateLimiter, controller.googleStart);
+  router.get("/google/callback", authRateLimiter, controller.googleCallback);
   router.post("/refresh", authRateLimiter, controller.refresh);
   router.post("/verify-email", authRateLimiter, controller.verifyEmail);
   router.post("/forgot-password", authRateLimiter, controller.forgotPassword);

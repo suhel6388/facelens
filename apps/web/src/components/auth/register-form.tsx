@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { registerSchema } from "@app/validation";
 import { Button, Input } from "@app/ui";
 import { ApiClientError, authApi } from "@/lib/api-client";
+import { GoogleAuthButton } from "./google-auth-button";
 
 export function RegisterForm() {
   const router = useRouter();
@@ -145,6 +146,16 @@ export function RegisterForm() {
       <Button type="submit" variant="primary" loading={loading} className="mt-1 w-full">
         Create account
       </Button>
+
+      <div className="relative my-1 flex items-center">
+        <div className="flex-grow border-t border-border" />
+        <span className="mx-3 font-mono text-[10px] uppercase tracking-[0.16em] text-muted">
+          or
+        </span>
+        <div className="flex-grow border-t border-border" />
+      </div>
+
+      <GoogleAuthButton />
     </form>
   );
 }

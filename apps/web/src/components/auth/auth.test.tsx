@@ -40,4 +40,15 @@ describe("Auth Forms", () => {
     fireEvent.click(screen.getByRole("button", { name: /Send reset instructions/i }));
     expect(screen.getByText(/Please enter a valid email address/i)).toBeInTheDocument();
   });
+
+  it("renders Continue with Google action on LoginForm and RegisterForm", () => {
+    render(<LoginForm />);
+    const loginGoogle = screen.getByRole("link", { name: /Continue with Google/i });
+    expect(loginGoogle.getAttribute("href")).toContain("/api/v1/auth/google");
+    cleanup();
+
+    render(<RegisterForm />);
+    const registerGoogle = screen.getByRole("link", { name: /Continue with Google/i });
+    expect(registerGoogle.getAttribute("href")).toContain("/api/v1/auth/google");
+  });
 });

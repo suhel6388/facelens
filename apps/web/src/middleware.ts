@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 const PROTECTED_PREFIXES = [
   "/dashboard",
+  "/ai",
   "/search",
   "/searches",
   "/collections",
@@ -39,6 +40,7 @@ export const config = {
   runtime: "nodejs",
   matcher: [
     "/dashboard/:path*",
+    "/ai/:path*",
     "/search/:path*",
     "/searches/:path*",
     "/collections/:path*",

@@ -12,6 +12,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   UserCircle,
   X,
 } from "lucide-react";
@@ -26,6 +27,7 @@ export interface NavItem {
 const APP_NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/search/new", label: "New Search", icon: Search },
+  { href: "/ai", label: "AI Analysis", icon: Sparkles },
   { href: "/collections", label: "Collections", icon: FolderLock },
   { href: "/local-collection", label: "Local Vault", icon: HardDrive },
   { href: "/history", label: "Search History", icon: History },

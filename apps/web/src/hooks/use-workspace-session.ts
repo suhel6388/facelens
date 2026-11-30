@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
 import type { AuthMeDto, WorkspaceDto } from "@app/types";
-import { ApiClientError, authApi } from "@/lib/api-client";
+import { authApi } from "@/lib/api-client";
 
 export interface UseWorkspaceSessionResult {
   me: AuthMeDto | null;
@@ -22,13 +21,15 @@ export function useWorkspaceSession(): UseWorkspaceSessionResult {
   const load = React.useCallback(async () => {
     try {
       const data = await authApi.me();
-      setMe(data);
-    } catch (err) {
-      if (err instanceof ApiClientError && err.status === 401) {
+      if (!data?.user) {
+        setMe(null);
         router.replace(`/login?next=${encodeURIComponent(pathname || "/dashboard")}`);
         return;
       }
-      toast.error("Unable to load workspace session");
+      setMe(data);
+    } catch {
+      setMe(null);
+      router.replace(`/login?next=${encodeURIComponent(pathname || "/dashboard")}`);
     } finally {
       setLoading(false);
     }

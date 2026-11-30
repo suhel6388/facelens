@@ -70,6 +70,69 @@ function createInMemoryAuthRepository(): AuthRepository & {
         },
       };
     },
+    async upsertGoogleUserWithWorkspace(input) {
+      const now = new Date();
+      const lower = input.email.toLowerCase();
+      let existing: UserRecord | undefined;
+      for (const u of users.values()) {
+        if (u.googleId === input.googleId || u.email === lower) {
+          existing = u;
+          break;
+        }
+      }
+
+      if (existing) {
+        existing.googleId = input.googleId;
+        existing.avatarUrl = input.avatarUrl;
+        if (!existing.emailVerifiedAt && input.emailVerified) {
+          existing.emailVerifiedAt = now;
+        }
+        const m = memberships.find((item) => item.userId === existing!.id);
+        const ws = m ? workspaces.get(m.workspaceId) : undefined;
+        if (ws && m) {
+          return {
+            user: existing,
+            workspace: { ...ws, role: m.role },
+            isNewUser: false,
+          };
+        }
+      }
+
+      const user: UserRecord = {
+        id: randomUUID(),
+        email: lower,
+        passwordHash: null,
+        googleId: input.googleId,
+        avatarUrl: input.avatarUrl,
+        authProvider: "GOOGLE",
+        name: input.name,
+        role: "USER",
+        emailVerifiedAt: input.emailVerified ? now : null,
+        createdAt: now,
+      };
+      users.set(user.id, user);
+
+      const wsId = randomUUID();
+      workspaces.set(wsId, {
+        id: wsId,
+        name: input.workspaceName,
+        slug: input.workspaceSlug,
+        createdAt: now,
+      });
+      memberships.push({ workspaceId: wsId, userId: user.id, role: "OWNER" });
+
+      return {
+        user,
+        workspace: {
+          id: wsId,
+          name: input.workspaceName,
+          slug: input.workspaceSlug,
+          role: "OWNER",
+          createdAt: now,
+        },
+        isNewUser: true,
+      };
+    },
     async markEmailVerified(userId, verifiedAt) {
       const user = users.get(userId);
       if (user) user.emailVerifiedAt = verifiedAt;
@@ -363,5 +426,36 @@ describe("Authentication, Sessions, CSRF, and RBAC", () => {
     const adminCookies = extractCookies(adminLogin).cookieHeader;
     const adminRes = await request(app).get("/api/v1/admin/overview").set("Cookie", adminCookies);
     expect(adminRes.status).toBe(200);
+  });
+
+  it("authenticates Google OAuth callback, creates user/workspace, and issues JWT cookies", async () => {
+    const repo = createInMemoryAuthRepository();
+    const app = createApp({
+      authRepository: repo,
+      exchangeGoogleCode: async () => ({
+        sub: "google-sub-12345",
+        email: "google.user@example.com",
+        name: "Google Researcher",
+        picture: "https://example.com/avatar.png",
+        email_verified: true,
+      }),
+    });
+
+    const statePayload = JSON.stringify({ state: "test-oauth-state", next: "/dashboard" });
+    const callbackRes = await request(app)
+      .get("/api/v1/auth/google/callback?code=auth-code-123&state=test-oauth-state")
+      .set("Cookie", `facelens_oauth_state=${encodeURIComponent(statePayload)}`);
+
+    expect(callbackRes.status).toBe(302);
+    expect(callbackRes.headers.location).toContain("/dashboard");
+
+    const cookies = extractCookies(callbackRes);
+    expect(cookies.cookieHeader.some((c) => c.startsWith("facelens_access="))).toBe(true);
+    expect(cookies.cookieHeader.some((c) => c.startsWith("facelens_refresh="))).toBe(true);
+
+    const meRes = await request(app).get("/api/v1/auth/me").set("Cookie", cookies.cookieHeader);
+    expect(meRes.status).toBe(200);
+    expect(meRes.body.data.user.email).toBe("google.user@example.com");
+    expect(meRes.body.data.workspaces).toHaveLength(1);
   });
 });

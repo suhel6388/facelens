@@ -4,15 +4,21 @@ import path from "node:path";
 const isTest = process.env.NODE_ENV === "test";
 
 // Load .env from apps/api/.env or monorepo root ../../.env when running outside tests
-if (!isTest && (!process.env.DATABASE_URL || !process.env.GEMINI_API_KEY)) {
+if (
+  !isTest &&
+  (!process.env.DATABASE_URL ||
+    !process.env.GEMINI_API_KEY ||
+    !process.env.GOOGLE_CLIENT_ID ||
+    !process.env.GOOGLE_CLIENT_SECRET)
+) {
   const candidates = [
     path.resolve(process.cwd(), ".env"),
+    path.resolve(process.cwd(), "../.env"),
     path.resolve(process.cwd(), "../../.env"),
   ];
   for (const candidate of candidates) {
     if (fs.existsSync(candidate) && typeof process.loadEnvFile === "function") {
       process.loadEnvFile(candidate);
-      break;
     }
   }
 }
@@ -39,6 +45,9 @@ export const env = {
   aiServiceUrl: process.env.AI_SERVICE_URL ?? "http://localhost:8000",
   geminiApiKey: process.env.GEMINI_API_KEY ?? "",
   geminiModel: process.env.GEMINI_MODEL ?? "gemini-2.5-flash",
+  googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
+  googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
+  googleCallbackUrl: process.env.GOOGLE_CALLBACK_URL ?? "",
   razorpayKeySecret: readSecret("RAZORPAY_KEY_SECRET", "dev-razorpay-key-secret"),
   razorpayWebhookSecret: readSecret("RAZORPAY_WEBHOOK_SECRET", "dev-razorpay-webhook-secret"),
   accessTokenSecret: readSecret("ACCESS_TOKEN_SECRET", "dev-access-secret-change-in-production"),

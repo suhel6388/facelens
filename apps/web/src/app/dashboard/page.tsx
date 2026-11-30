@@ -64,6 +64,14 @@ export default function DashboardPage() {
   const monthlyUsed = billing?.monthlySearchesUsed ?? 0;
   const usagePct = Math.min(100, Math.round((monthlyUsed / Math.max(1, monthlyLimit)) * 100));
 
+  if (sessionLoading || !me) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[#050505] text-sm text-[#929292]">
+        Verifying authenticated session...
+      </div>
+    );
+  }
+
   return (
     <AppShell
       title="Overview"

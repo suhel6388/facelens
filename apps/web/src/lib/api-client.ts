@@ -119,6 +119,10 @@ export const authApi = {
       body: JSON.stringify(input),
     });
   },
+  getGoogleAuthUrl(nextPath = "/dashboard"): string {
+    const params = new URLSearchParams({ next: nextPath });
+    return `${API_BASE_URL}/auth/google?${params.toString()}`;
+  },
   logout(): Promise<{ loggedOut: boolean }> {
     return apiFetch<{ loggedOut: boolean }>("/auth/logout", {
       method: "POST",

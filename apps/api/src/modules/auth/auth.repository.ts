@@ -4,7 +4,10 @@ import type { UserRole, WorkspaceRole } from "@app/types";
 export interface UserRecord {
   id: string;
   email: string;
-  passwordHash: string;
+  passwordHash: string | null;
+  googleId?: string | null;
+  avatarUrl?: string | null;
+  authProvider?: string;
   name: string;
   role: UserRole;
   emailVerifiedAt: Date | null;
@@ -41,6 +44,7 @@ export interface AuthTokenRecord {
 
 export interface AuthRepository {
   findUserByEmail(email: string): Promise<UserRecord | null>;
+  findUserByGoogleId?(googleId: string): Promise<UserRecord | null>;
   findUserById(id: string): Promise<UserRecord | null>;
   createUserWithWorkspace(input: {
     email: string;
@@ -49,6 +53,15 @@ export interface AuthRepository {
     workspaceName: string;
     workspaceSlug: string;
   }): Promise<{ user: UserRecord; workspace: WorkspaceWithRoleRecord }>;
+  upsertGoogleUserWithWorkspace?(input: {
+    googleId: string;
+    email: string;
+    name: string;
+    avatarUrl: string | null;
+    emailVerified: boolean;
+    workspaceName: string;
+    workspaceSlug: string;
+  }): Promise<{ user: UserRecord; workspace: WorkspaceWithRoleRecord; isNewUser: boolean }>;
   markEmailVerified(userId: string, verifiedAt: Date): Promise<void>;
   updatePasswordHash(userId: string, passwordHash: string): Promise<void>;
   listUserWorkspaces(userId: string): Promise<WorkspaceWithRoleRecord[]>;
@@ -91,6 +104,10 @@ export class PrismaAuthRepository implements AuthRepository {
     return prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   }
 
+  async findUserByGoogleId(googleId: string): Promise<UserRecord | null> {
+    return prisma.user.findUnique({ where: { googleId } });
+  }
+
   async findUserById(id: string): Promise<UserRecord | null> {
     return prisma.user.findUnique({ where: { id } });
   }
@@ -131,6 +148,111 @@ export class PrismaAuthRepository implements AuthRepository {
           role: "OWNER",
           createdAt: workspace.createdAt,
         },
+      };
+    });
+  }
+
+  async upsertGoogleUserWithWorkspace(input: {
+    googleId: string;
+    email: string;
+    name: string;
+    avatarUrl: string | null;
+    emailVerified: boolean;
+    workspaceName: string;
+    workspaceSlug: string;
+  }): Promise<{ user: UserRecord; workspace: WorkspaceWithRoleRecord; isNewUser: boolean }> {
+    const normalizedEmail = input.email.toLowerCase();
+    return prisma.$transaction(async (tx) => {
+      let existing = await tx.user.findUnique({ where: { googleId: input.googleId } });
+      if (!existing) {
+        existing = await tx.user.findUnique({ where: { email: normalizedEmail } });
+      }
+
+      if (existing) {
+        const user = await tx.user.update({
+          where: { id: existing.id },
+          data: {
+            googleId: input.googleId,
+            avatarUrl: input.avatarUrl ?? existing.avatarUrl,
+            name: existing.name || input.name,
+            emailVerifiedAt:
+              existing.emailVerifiedAt ?? (input.emailVerified ? new Date() : null),
+          },
+        });
+
+        const memberships = await tx.workspaceMember.findMany({
+          where: { userId: user.id },
+          include: { workspace: true },
+          orderBy: { createdAt: "asc" },
+          take: 1,
+        });
+
+        if (memberships[0]) {
+          const m = memberships[0];
+          return {
+            user,
+            workspace: {
+              id: m.workspace.id,
+              name: m.workspace.name,
+              slug: m.workspace.slug,
+              role: m.role,
+              createdAt: m.workspace.createdAt,
+            },
+            isNewUser: false,
+          };
+        }
+
+        const workspace = await tx.workspace.create({
+          data: {
+            name: input.workspaceName,
+            slug: input.workspaceSlug,
+            members: { create: { userId: user.id, role: "OWNER" } },
+          },
+        });
+
+        return {
+          user,
+          workspace: {
+            id: workspace.id,
+            name: workspace.name,
+            slug: workspace.slug,
+            role: "OWNER",
+            createdAt: workspace.createdAt,
+          },
+          isNewUser: false,
+        };
+      }
+
+      const user = await tx.user.create({
+        data: {
+          email: normalizedEmail,
+          googleId: input.googleId,
+          avatarUrl: input.avatarUrl,
+          authProvider: "GOOGLE",
+          passwordHash: null,
+          name: input.name,
+          emailVerifiedAt: input.emailVerified ? new Date() : null,
+        },
+      });
+
+      const workspace = await tx.workspace.create({
+        data: {
+          name: input.workspaceName,
+          slug: input.workspaceSlug,
+          members: { create: { userId: user.id, role: "OWNER" } },
+        },
+      });
+
+      return {
+        user,
+        workspace: {
+          id: workspace.id,
+          name: workspace.name,
+          slug: workspace.slug,
+          role: "OWNER",
+          createdAt: workspace.createdAt,
+        },
+        isNewUser: true,
       };
     });
   }

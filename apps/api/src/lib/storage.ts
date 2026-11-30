@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import { env } from "../config/env.js";
 
@@ -36,7 +37,10 @@ export class LocalPrivateStorageAdapter implements PrivateStorageAdapter {
   private readonly rootDir: string;
 
   constructor(
-    rootDir = process.env.PRIVATE_STORAGE_DIR ?? path.resolve(process.cwd(), ".private-storage"),
+    rootDir = process.env.PRIVATE_STORAGE_DIR ??
+      (process.env.VERCEL
+        ? path.join(os.tmpdir(), "facelens-storage")
+        : path.resolve(process.cwd(), ".private-storage")),
   ) {
     this.rootDir = rootDir;
   }

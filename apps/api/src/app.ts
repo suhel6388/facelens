@@ -180,11 +180,15 @@ export function createApp(options: CreateAppOptions = {}): Express {
   app.get("/api/openapi.json", (_req, res) => {
     res.status(200).json(openApiSpec);
   });
-  app.use(
-    "/api/docs",
-    ...(swaggerUi.serve as unknown as express.RequestHandler[]),
-    swaggerUi.setup(openApiSpec) as unknown as express.RequestHandler,
-  );
+  try {
+    app.use(
+      "/api/docs",
+      ...(swaggerUi.serve as unknown as express.RequestHandler[]),
+      swaggerUi.setup(openApiSpec) as unknown as express.RequestHandler,
+    );
+  } catch {
+    // Swagger UI static assets may be unavailable in bundled serverless environments
+  }
 
   const authRepo = options.authRepository ?? new PrismaAuthRepository();
   const resolveWorkspaceRole = (wsId: string, userId: string) =>

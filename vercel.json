@@ -6,10 +6,9 @@
       "framework": "fastapi",
       "entrypoint": "app/main.py"
     },
-    "api": {
-      "root": "apps/api",
-      "framework": "express",
-      "entrypoint": "src/index.ts",
+    "web": {
+      "root": "apps/web",
+      "framework": "nextjs",
       "bindings": [
         {
           "type": "service",
@@ -18,19 +17,9 @@
           "env": "AI_SERVICE_URL"
         }
       ]
-    },
-    "web": {
-      "root": "apps/web",
-      "framework": "nextjs"
     }
   },
   "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": {
-        "service": "api"
-      }
-    },
     {
       "source": "/(.*)",
       "destination": {

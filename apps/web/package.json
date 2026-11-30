@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@app/api": "workspace:*",
     "@app/types": "workspace:*",
     "@app/ui": "workspace:*",
     "@app/validation": "workspace:*",

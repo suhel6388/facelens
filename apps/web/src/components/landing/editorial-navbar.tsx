@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "#platform", label: "Platform" },
   { href: "#features", label: "Features" },
   { href: "#how-it-works", label: "How It Works" },
+  { href: "/local-collection", label: "Search" },
   { href: "#privacy", label: "Privacy" },
   // { href: "/contact", label: "Contact" },
 ] as const;

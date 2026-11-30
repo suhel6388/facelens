@@ -84,6 +84,18 @@
   }
 }
 
+@keyframes facelens-hero-zoom {
+  0% {
+    transform: scale(1.02);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1.02);
+  }
+}
+
 .animate-facelens-scan {
   animation: facelens-scan 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
@@ -92,9 +104,14 @@
   animation: facelens-pulse-ring 4.5s ease-in-out infinite;
 }
 
+.animate-facelens-hero-zoom {
+  animation: facelens-hero-zoom 22s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-facelens-scan,
-  .animate-facelens-ring {
+  .animate-facelens-ring,
+  .animate-facelens-hero-zoom {
     animation: none !important;
   }
 }

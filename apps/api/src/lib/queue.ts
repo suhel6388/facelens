@@ -29,6 +29,9 @@ export class BullMqSearchQueue implements SearchQueueAdapter {
 
   constructor(redisUrl: string) {
     this.connection = new Redis(redisUrl, { maxRetriesPerRequest: null });
+    this.connection.on("error", (err) => {
+      logger.error({ err: err.message }, "Redis connection error");
+    });
     this.queue = new Queue<SearchJobPayload>("facelens-searches", {
       connection: this.connection,
       defaultJobOptions: {
@@ -40,6 +43,9 @@ export class BullMqSearchQueue implements SearchQueueAdapter {
         removeOnComplete: 100,
         removeOnFail: 200,
       },
+    });
+    this.queue.on("error", (err) => {
+      logger.error({ err: err.message }, "BullMQ queue error");
     });
   }
 
@@ -65,6 +71,9 @@ export class BullMqSearchQueue implements SearchQueueAdapter {
 
     this.worker.on("failed", (job, err) => {
       logger.error({ jobId: job?.id, err: err.message }, "Search worker job failed");
+    });
+    this.worker.on("error", (err) => {
+      logger.error({ err: err.message }, "Search worker error");
     });
   }
 

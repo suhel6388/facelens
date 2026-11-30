@@ -258,7 +258,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   const searchesRepo = options.searchesRepository ?? new PrismaSearchesRepository();
   const searchQueue =
     options.searchQueue ??
-    (env.redisUrl && env.nodeEnv !== "test"
+    (env.redisUrl && env.nodeEnv !== "test" && !process.env.VERCEL
       ? new BullMqSearchQueue(env.redisUrl)
       : new InMemorySearchQueue());
   const searchesWorker = new SearchesWorker(searchesRepo, aiClient, storageAdapter);

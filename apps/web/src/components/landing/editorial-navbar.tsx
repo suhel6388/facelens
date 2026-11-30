@@ -68,7 +68,7 @@ export function EditorialNavbar() {
 
         <div className="hidden items-center gap-4 lg:flex">
           <Link
-            href="/dashboard"
+            href="//local-collection"
             className="group inline-flex items-center gap-2 border border-white/25 bg-[#F4F4F4] px-4 py-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#050505] transition-all duration-200 hover:bg-[#D6D6D6] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F4F4F4]"
           >
             <span>Get Started</span>

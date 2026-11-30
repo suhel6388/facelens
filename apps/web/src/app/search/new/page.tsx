@@ -201,6 +201,15 @@ export default function NewSearchPage() {
           </button>
         </div>
 
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface px-4 py-2.5 text-xs">
+          <span className="text-muted">
+            Want 100% client-side bulk image matching stored only in your browser?
+          </span>
+          <Link href="/local-collection" className="font-medium text-secondary hover:underline">
+            Open Browser Local Vault &rarr;
+          </Link>
+        </div>
+
         {/* Simple 3-Step Visual Guide */}
         <div className="grid gap-3 sm:grid-cols-3">
           {[

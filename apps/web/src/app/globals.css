@@ -54,3 +54,47 @@
     @apply text-[12px] leading-[1.5] text-muted sm:text-[13px];
   }
 }
+
+@keyframes facelens-scan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.65;
+  }
+  80% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes facelens-pulse-ring {
+  0%,
+  100% {
+    transform: scale(0.98);
+    opacity: 0.25;
+  }
+  50% {
+    transform: scale(1.03);
+    opacity: 0.55;
+  }
+}
+
+.animate-facelens-scan {
+  animation: facelens-scan 5.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.animate-facelens-ring {
+  animation: facelens-pulse-ring 4.5s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-facelens-scan,
+  .animate-facelens-ring {
+    animation: none !important;
+  }
+}

@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   CreditCard,
   FolderLock,
+  HardDrive,
   History,
   LayoutDashboard,
   Search,
@@ -26,6 +27,7 @@ const APP_NAV_ITEMS: NavItem[] = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/search/new", label: "New Search", icon: Search },
   { href: "/collections", label: "Collections", icon: FolderLock },
+  { href: "/local-collection", label: "Local Vault", icon: HardDrive },
   { href: "/history", label: "Search History", icon: History },
   { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/settings", label: "Settings", icon: Settings },

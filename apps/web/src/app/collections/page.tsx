@@ -194,6 +194,23 @@ export default function CollectionsPage() {
         </Card>
 
         <div className="flex flex-col gap-6 lg:col-span-2">
+          <Card className="border-secondary/30 bg-secondary/5">
+            <CardContent className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+              <div>
+                <p className="text-sm font-medium text-white">
+                  Browser Local Vault (Bulk Upload &amp; Client-Side Matching)
+                </p>
+                <p className="mt-0.5 text-xs text-muted">
+                  Store bulk image collections in browser IndexedDB only and search visually
+                  without uploading to any server.
+                </p>
+              </div>
+              <Button variant="secondary" size="sm" asChild className="shrink-0">
+                <Link href="/local-collection">Open Local Vault</Link>
+              </Button>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle>Authorized Collections</CardTitle>
